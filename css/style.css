@@ -985,12 +985,12 @@ kbd {
 }
 
 .powerup-pill {
-  padding: 6px 12px;
+  padding: 4px 10px;
   border-radius: 999px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: #ffffff;
   box-shadow: var(--shadow-chip);
   font-variant-numeric: tabular-nums;
@@ -1001,8 +1001,11 @@ kbd {
 .powerup-pill.magnet { background: rgba(139, 92, 246, 0.92); }
 .powerup-pill.doubleScore { background: rgba(236, 72, 153, 0.92); }
 
+.mission-tag,
 .hits-tag,
 .coin-tag,
+.score-tag,
+.hull-tag,
 .score-tag,
 .hull-tag,
 .wind-tag,

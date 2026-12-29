@@ -142,6 +142,7 @@
       hudState: document.getElementById('hudState'),
       hudFps: document.getElementById('hudFps'),
       powerupBar: document.getElementById('powerupBar'),
+      missionTag: document.getElementById('missionTag'),
       hitsTag: document.getElementById('hitsTag'),
       coinTag: document.getElementById('coinTag'),
       scoreTag: document.getElementById('scoreTag'),
@@ -615,15 +616,15 @@
         const targetC = state.level && state.level.targetCoins ? state.level.targetCoins : 0;
         dom.coinTag.textContent = targetC > 0 ? 'COINS: ' + state.coins + '/' + targetC : 'COINS: ' + state.coins;
       }
-      if (dom.scoreTag) dom.scoreTag.textContent = 'SCORE: ' + Math.floor(state.score);
+      if (dom.scoreTag) dom.scoreTag.textContent = 'SCORE: ' + Math.max(0, Math.floor(state.score));
 
       const bar = dom.powerupBar;
       if (!bar) return;
       const activeList = [
-        { key: 'nitro', label: 'NITRO', sec: state.powerUps.nitro },
-        { key: 'shield', label: 'SHIELD', sec: state.powerUps.shield },
-        { key: 'magnet', label: 'MAGNET', sec: state.powerUps.magnet },
-        { key: 'doubleScore', label: '2X SCORE', sec: state.powerUps.doubleScore }
+        { key: 'nitro', label: 'N', sec: state.powerUps.nitro },
+        { key: 'shield', label: 'S', sec: state.powerUps.shield },
+        { key: 'magnet', label: 'M', sec: state.powerUps.magnet },
+        { key: 'doubleScore', label: '2X', sec: state.powerUps.doubleScore }
       ].filter(function (p) {
         return p.sec > 0;
       });
@@ -640,22 +641,35 @@
       }
     }
 
-    function updateHullTag() {
-      if (dom.hitsTag && state.level && state.level.targetCrystals !== undefined) {
-        dom.hitsTag.classList.remove('hidden');
-        dom.hitsTag.textContent = 'CRYSTALS: ' + state.crystalCollections + '/' + state.level.targetCrystals;
-      } else if (dom.hitsTag && state.level && state.level.targetShield !== undefined) {
-        dom.hitsTag.classList.remove('hidden');
-        dom.hitsTag.textContent = 'SHIELD: ' + state.shieldCollections + '/' + state.level.targetShield;
-      } else if (dom.hitsTag && state.level && state.level.targetNitro !== undefined) {
-        dom.hitsTag.classList.remove('hidden');
-        dom.hitsTag.textContent = 'NITRO: ' + state.nitroActivations + '/' + state.level.targetNitro;
-      } else if (dom.hitsTag && state.level && state.level.maxCollisions !== undefined) {
-        dom.hitsTag.classList.remove('hidden');
-        dom.hitsTag.textContent = 'HITS: ' + state.collisions + '/' + state.level.maxCollisions;
-      } else if (dom.hitsTag) {
-        dom.hitsTag.classList.add('hidden');
+    function updateMissionHUD() {
+      if (!dom.missionTag) return;
+      const lvl = state.level;
+      if (!lvl) {
+        dom.missionTag.classList.add('hidden');
+        return;
       }
+      dom.missionTag.classList.remove('hidden');
+      if (lvl.targetCrystals !== undefined) {
+        dom.missionTag.textContent = 'MISSION: ' + state.crystalCollections + '/' + lvl.targetCrystals + ' CRYSTALS';
+      } else if (lvl.targetShield !== undefined) {
+        dom.missionTag.textContent = 'MISSION: ' + state.shieldCollections + '/' + lvl.targetShield + ' SHIELD';
+      } else if (lvl.targetNitro !== undefined) {
+        dom.missionTag.textContent = 'MISSION: ' + state.nitroActivations + '/' + lvl.targetNitro + ' NITRO';
+      } else if (lvl.targetCoins !== undefined) {
+        dom.missionTag.textContent = 'MISSION: ' + state.coins + '/' + lvl.targetCoins + ' COINS';
+      } else if (lvl.maxCollisions !== undefined) {
+        dom.missionTag.textContent = 'MISSION: ' + state.collisions + '/' + lvl.maxCollisions + ' HITS';
+      } else {
+        dom.missionTag.classList.add('hidden');
+      }
+    }
+
+    function updateHullTag() {
+      if (dom.hitsTag) {
+        const maxC = state.level && state.level.maxCollisions !== undefined ? state.level.maxCollisions : null;
+        dom.hitsTag.textContent = maxC !== null ? 'HITS: ' + state.collisions + '/' + maxC : 'HITS: ' + state.collisions;
+      }
+      updateMissionHUD();
       if (!dom.hullTag) return;
       const maxH = CFG.OBSTACLES.MAX_HULL;
       dom.hullTag.textContent = 'HULL: ' + state.hull + '/' + maxH;
@@ -1531,7 +1545,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 1 Phase 15 Cosmic Overdrive Level initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 4 Phase 16 HUD & Scoring System initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {
