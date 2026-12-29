@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WIND RACER — G0061</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <div class="stage-frame" id="stageFrame">
+      <canvas id="gameCanvas" width="1280" height="720" aria-label="G0061 Wind Racer Game Canvas"></canvas>
+
+      <!-- Minimal top HUD bar (light frosted style) -->
+      <header class="hud-top" aria-label="Game status">
+        <div class="brand-badge">
+          <span class="game-code">G0061</span>
+          <span class="game-title">WIND RACER</span>
+        </div>
+
+        <div class="hud-metrics">
+          <div class="metric-chip">
+            <span class="metric-label">STATE</span>
+            <span class="metric-value" id="hudState">READY</span>
+          </div>
+          <div class="metric-chip" id="debugChip">
+            <span class="metric-label">FPS</span>
+            <span class="metric-value" id="hudFps">--</span>
+          </div>
+          <button
+            type="button"
+            class="icon-btn"
+            id="btnPause"
+            title="Pause / Resume (P)"
+            aria-label="Pause or resume game"
+            disabled
+          >
+            PAUSE
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Menu Overlay (Light Theme) -->
+      <section class="overlay" id="menuOverlay" aria-label="Main menu">
+        <div class="menu-card">
+          <div class="menu-emblem" aria-hidden="true">
+            <svg viewBox="0 0 64 32" width="54" height="27" fill="none">
+              <path d="M4 18C18 18 28 8 44 8C51 8 56 10 60 12" stroke="url(#windGrad1)" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M10 24C22 24 30 16 42 16C48 16 52 18 55 19" stroke="url(#windGrad2)" stroke-width="2.8" stroke-linecap="round"/>
+              <circle cx="57" cy="11" r="2.6" fill="#0ea5e9"/>
+              <defs>
+                <linearGradient id="windGrad1" x1="4" y1="18" x2="60" y2="12" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#14b8a6"/>
+                  <stop offset="1" stop-color="#0284c7"/>
+                </linearGradient>
+                <linearGradient id="windGrad2" x1="10" y1="24" x2="55" y2="19" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#38bdf8"/>
+                  <stop offset="1" stop-color="#14b8a6"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <p class="eyebrow">G0061 · STAGE 1 · PHASE 02</p>
+          <h1 class="main-title">WIND <span>RACER</span></h1>
+          <p class="subtitle">
+            Ride the bright alpine tailwinds. Check your flight guide or pilot log, then launch when ready.
+          </p>
+
+          <nav class="menu-actions" aria-label="Main menu options">
+            <button type="button" class="btn-primary btn-menu" id="btnStart">
+              <span class="btn-icon" aria-hidden="true">▶</span>
+              <span>START GAME</span>
+            </button>
+            <button type="button" class="btn-secondary btn-menu" id="btnHowToPlay">
+              <span class="btn-icon" aria-hidden="true">?</span>
+              <span>HOW TO PLAY</span>
+            </button>
+            <button type="button" class="btn-secondary btn-menu" id="btnProgress">
+              <span class="btn-icon" aria-hidden="true">★</span>
+              <span>PLAYER PROGRESS</span>
+            </button>
+          </nav>
+
+          <div class="menu-footer-strip">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="menuRankSummary">Pilot Rank: Rookie Pilot</span>
+          </div>
+
+          <div class="controls-hint">
+            <span><kbd>Enter</kbd> / <kbd>Space</kbd> Start</span>
+            <span><kbd>P</kbd> Pause</span>
+            <span><kbd>D</kbd> Telemetry</span>
+            <span><kbd>R</kbd> Reset</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- How to Play Modal -->
+      <section class="overlay hidden" id="howToPlayOverlay" role="dialog" aria-modal="true" aria-labelledby="howToPlayTitle">
+        <div class="modal-card">
+          <p class="eyebrow">FLIGHT BRIEFING</p>
+          <h2 id="howToPlayTitle">HOW TO <span>PLAY</span></h2>
+          <p class="modal-lead">
+            Master the wind-tunnel loop and prepare your glider for upcoming racing stages.
+          </p>
+
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-badge">01</span>
+              <div>
+                <h3>Launch the Wind Tunnel</h3>
+                <p>Click <strong>START GAME</strong> or press <kbd>Enter</kbd> / <kbd>Space</kbd> to engage high-speed airflow and begin logging flight time and distance.</p>
+              </div>
+            </div>
+            <div class="info-item">
+              <span class="info-badge">02</span>
+              <div>
+                <h3>Control &amp; Inspect Loop</h3>
+                <p>Toggle live Canvas diagnostics with <kbd>D</kbd> to monitor FPS, wind speed, and frame count at any moment.</p>
+              </div>
+            </div>
+            <div class="info-item">
+              <span class="info-badge">03</span>
+              <div>
+                <h3>Pause, Reset &amp; Track Progress</h3>
+                <p>Pause anytime with <kbd>P</kbd> or <kbd>Esc</kbd>. Each session automatically saves your flight time, distance, and pilot rank.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="shortcut-strip" aria-label="Keyboard shortcuts">
+            <span><kbd>Enter</kbd> / <kbd>Space</kbd> Start / Resume</span>
+            <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause / Close</span>
+            <span><kbd>D</kbd> Telemetry</span>
+            <span><kbd>R</kbd> Reset</span>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" id="btnCloseHowToPlay">BACK TO MENU</button>
+            <button type="button" class="btn-primary" id="btnPlayFromHelp">START GAME</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Player Progress Modal -->
+      <section class="overlay hidden" id="progressOverlay" role="dialog" aria-modal="true" aria-labelledby="progressTitle">
+        <div class="modal-card">
+          <p class="eyebrow">PILOT LOGBOOK</p>
+          <h2 id="progressTitle">PLAYER <span>PROGRESS</span></h2>
+
+          <div class="rank-panel">
+            <div class="rank-header">
+              <span class="rank-name" id="progRankName">Rookie Pilot</span>
+              <span class="rank-next" id="progRankNext">Next: Breeze Runner (400 m)</span>
+            </div>
+            <div class="progress-track" aria-label="Rank progress">
+              <div class="progress-fill" id="progRankBar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">TOTAL FLIGHTS</span>
+              <span class="stat-value" id="progRuns">0</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">BEST TIME</span>
+              <span class="stat-value" id="progBestTime">00:00.0</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">TOTAL TIME</span>
+              <span class="stat-value" id="progTotalTime">00:00.0</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">DISTANCE</span>
+              <span class="stat-value" id="progDistance">0 m</span>
+            </div>
+          </div>
+
+          <div class="achievements-section">
+            <h3 class="section-subtitle">MILESTONES</h3>
+            <div class="badge-list" id="progBadges">
+              <span class="milestone-chip" data-ach="firstLaunch">First Launch</span>
+              <span class="milestone-chip" data-ach="telemetryCheck">Telemetry Check</span>
+              <span class="milestone-chip" data-ach="steadyFlight">30s Flight</span>
+              <span class="milestone-chip" data-ach="distanceRunner">1 km Cruiser</span>
+            </div>
+          </div>
+
+          <div class="modal-actions space-between">
+            <button type="button" class="btn-ghost-danger" id="btnResetProgress">RESET STATS</button>
+            <div class="actions-inline">
+              <button type="button" class="btn-secondary" id="btnCloseProgress">BACK TO MENU</button>
+              <button type="button" class="btn-primary" id="btnPlayFromProgress">START GAME</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section class="overlay hidden" id="pauseOverlay" aria-label="Pause menu">
+        <div class="menu-card compact">
+          <p class="eyebrow">SIMULATION PAUSED</p>
+          <h2>HOLDING <span>AIRSPEED</span></h2>
+          <p class="subtitle compact-sub">Your flight time is saved when resetting or returning to menu.</p>
+          <div class="actions vertical-actions">
+            <button type="button" class="btn-primary btn-menu" id="btnResume">RESUME</button>
+            <button type="button" class="btn-secondary btn-menu" id="btnMainMenu">MAIN MENU</button>
+            <button type="button" class="btn-secondary btn-menu" id="btnReset">RESET</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subtle bottom bar during play -->
+      <footer class="hud-bottom hidden" id="hudBottom">
+        <div class="controls-hint">
+          <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause</span>
+          <span><kbd>D</kbd> Toggle Telemetry</span>
+          <span><kbd>R</kbd> Reset Loop</span>
+        </div>
+        <div class="runtime-tag" id="runtimeTag">LOOP: ACTIVE · 00:00.0</div>
+      </footer>
+    </div>
+  </main>
+
+  <noscript>
+    <p class="noscript-warning">JavaScript is required to run G0061 Wind Racer.</p>
+  </noscript>
+
+  <!-- Ordered scripts (global namespace for both HTTP and file:// compatibility) -->
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/gameLoop.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
