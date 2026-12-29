@@ -55,7 +55,16 @@
       streaks: createStreaks(),
       windZones: [],
       obstacles: [],
+      collectibles: [],
       hull: CFG.OBSTACLES.MAX_HULL,
+      coins: 0,
+      score: 0,
+      powerUps: {
+        nitro: 0,
+        shield: 0,
+        magnet: 0,
+        doubleScore: 0
+      },
       level: WindRacer.getLevelById(WindRacer.DEFAULT_LEVEL_ID),
       vehicle: WindRacer.getVehicleById(WindRacer.DEFAULT_VEHICLE_ID),
       activeWind: {
@@ -125,6 +134,9 @@
       btnHudPilot: document.getElementById('btnHudPilot'),
       hudState: document.getElementById('hudState'),
       hudFps: document.getElementById('hudFps'),
+      powerupBar: document.getElementById('powerupBar'),
+      coinTag: document.getElementById('coinTag'),
+      scoreTag: document.getElementById('scoreTag'),
       hullTag: document.getElementById('hullTag'),
       windTag: document.getElementById('windTag'),
       speedTag: document.getElementById('speedTag'),
@@ -202,8 +214,10 @@
     const input = new WindRacer.InputController();
     const windManager = new WindRacer.WindZoneManager();
     const obstacleManager = new WindRacer.ObstacleManager();
+    const collectibleManager = new WindRacer.CollectibleManager();
     state.windZones = windManager.getZones();
     state.obstacles = obstacleManager.getObstacles();
+    state.collectibles = collectibleManager.getItems();
     input.attach();
     let lastHudUpdate = 0;
     let confirmResetArmed = false;
@@ -577,6 +591,33 @@
         : 'Register a new pilot or switch to a returning profile. All stats are saved locally in your browser.';
     }
 
+    function updateCollectibleHUD() {
+      if (dom.coinTag) dom.coinTag.textContent = 'COINS: ' + state.coins;
+      if (dom.scoreTag) dom.scoreTag.textContent = 'SCORE: ' + Math.floor(state.score);
+
+      const bar = dom.powerupBar;
+      if (!bar) return;
+      const activeList = [
+        { key: 'nitro', label: 'NITRO', sec: state.powerUps.nitro },
+        { key: 'shield', label: 'SHIELD', sec: state.powerUps.shield },
+        { key: 'magnet', label: 'MAGNET', sec: state.powerUps.magnet },
+        { key: 'doubleScore', label: '2X SCORE', sec: state.powerUps.doubleScore }
+      ].filter(function (p) {
+        return p.sec > 0;
+      });
+
+      bar.classList.toggle('hidden', state.mode !== CFG.STATES.PLAYING || activeList.length === 0);
+      while (bar.firstChild) {
+        bar.removeChild(bar.firstChild);
+      }
+      for (let i = 0; i < activeList.length; i += 1) {
+        const pill = document.createElement('div');
+        pill.className = 'powerup-pill ' + activeList[i].key;
+        pill.textContent = activeList[i].label + ' ' + activeList[i].sec.toFixed(1) + 's';
+        bar.appendChild(pill);
+      }
+    }
+
     function updateHullTag() {
       if (!dom.hullTag) return;
       const maxH = CFG.OBSTACLES.MAX_HULL;
@@ -673,6 +714,7 @@
         renderProfileList();
       }
       updateHullTag();
+      updateCollectibleHUD();
       updateWindTag();
       updateSpeedTag();
       updateRuntimeTag();
@@ -721,7 +763,12 @@
       state.windZones = windManager.getZones();
       obstacleManager.reset(state.level ? state.level.id : WindRacer.DEFAULT_LEVEL_ID, renderer.viewHeight);
       state.obstacles = obstacleManager.getObstacles();
+      collectibleManager.reset(renderer.viewHeight);
+      state.collectibles = collectibleManager.getItems();
       state.hull = CFG.OBSTACLES.MAX_HULL;
+      state.coins = 0;
+      state.score = 0;
+      state.powerUps = { nitro: 0, shield: 0, magnet: 0, doubleScore: 0 };
       state.craft.invulnTimer = 0;
       state.activeWind = {
         active: false,
@@ -861,6 +908,8 @@
       fresh.windZones = windManager.getZones();
       obstacleManager.reset(fresh.level ? fresh.level.id : WindRacer.DEFAULT_LEVEL_ID, renderer.viewHeight);
       fresh.obstacles = obstacleManager.getObstacles();
+      collectibleManager.reset(renderer.viewHeight);
+      fresh.collectibles = collectibleManager.getItems();
       Object.assign(state, fresh);
       lastHudUpdate = 0;
       loop.setPaused(false);
@@ -948,13 +997,24 @@
         craft.accelerating = ctrl.throttle > 0 && ctrl.brake === 0;
         craft.braking = ctrl.brake > 0;
 
-        // 1. Smooth longitudinal acceleration, braking, coast drag & wind speed force
-        const effectiveMaxSpeed = Math.max(260, vehMaxSpeed + windFx.maxSpeedBonus);
+        // Tick active power-up timers
+        const pKeys = ['nitro', 'shield', 'magnet', 'doubleScore'];
+        for (let i = 0; i < pKeys.length; i += 1) {
+          const k = pKeys[i];
+          if (state.powerUps[k] > 0) {
+            state.powerUps[k] = Math.max(0, state.powerUps[k] - dt);
+          }
+        }
+
+        // 1. Smooth longitudinal acceleration, braking, coast drag, wind & Nitro boost
+        const nitroBonus = state.powerUps.nitro > 0 ? CFG.COLLECTIBLES.NITRO_SPEED_BONUS : 0;
+        const effectiveMaxSpeed = Math.max(260, vehMaxSpeed + windFx.maxSpeedBonus + nitroBonus);
         if (ctrl.brake > 0) {
           craft.speed -= vehBrake * dt;
-        } else if (ctrl.throttle > 0) {
+        } else if (ctrl.throttle > 0 || state.powerUps.nitro > 0) {
+          const boostAccel = state.powerUps.nitro > 0 ? vehAccel * 1.4 : vehAccel;
           if (craft.speed < effectiveMaxSpeed) {
-            craft.speed = Math.min(effectiveMaxSpeed, craft.speed + vehAccel * dt);
+            craft.speed = Math.min(effectiveMaxSpeed, craft.speed + boostAccel * dt);
           }
         } else {
           if (craft.speed > 0) {
@@ -1030,16 +1090,51 @@
 
         state.windSpeed = craft.speed;
         state.runTime += dt;
-        state.sessionDistance += craft.speed * dt * 0.08;
+        const distStep = craft.speed * dt * 0.08;
+        state.sessionDistance += distStep;
+        state.score += distStep * (state.powerUps.doubleScore > 0 ? 2 : 1);
 
-        // Scroll & spawn wind zones and level-specific obstacles
+        // Scroll & spawn wind zones, obstacles, and collectibles
         windManager.update(dt, state.windSpeed, renderer.viewHeight);
         state.windZones = windManager.getZones();
 
         obstacleManager.update(dt, state.windSpeed, renderer.viewHeight);
         state.obstacles = obstacleManager.getObstacles();
 
-        // Single-hit collision detection with invulnerability grace period
+        collectibleManager.update(
+          dt,
+          state.windSpeed,
+          renderer.viewHeight,
+          craftX,
+          craftY,
+          state.powerUps.magnet > 0,
+          roadBounds,
+          state.obstacles
+        );
+        state.collectibles = collectibleManager.getItems();
+
+        // Collect coins & power-ups (single-collection flag prevents duplicate rewards)
+        const picked = collectibleManager.checkCollection(
+          craftX,
+          craftY,
+          metrics.halfWidth * 0.85,
+          32 * metrics.scale,
+          roadBounds
+        );
+        for (let i = 0; i < picked.length; i += 1) {
+          const item = picked[i];
+          if (item.kind === 'coin') {
+            state.coins += 1;
+            state.score += CFG.COLLECTIBLES.COIN_VALUE * (state.powerUps.doubleScore > 0 ? 2 : 1);
+          } else if (item.kind === 'repair') {
+            state.hull = Math.min(CFG.OBSTACLES.MAX_HULL, state.hull + 1);
+            updateHullTag();
+          } else if (CFG.COLLECTIBLES.DURATIONS[item.kind]) {
+            state.powerUps[item.kind] = CFG.COLLECTIBLES.DURATIONS[item.kind];
+          }
+        }
+
+        // Single-hit collision detection (Shield absorbs hit cleanly!)
         if (craft.invulnTimer > 0) {
           craft.invulnTimer = Math.max(0, craft.invulnTimer - dt);
         } else {
@@ -1050,7 +1145,7 @@
             30 * metrics.scale,
             roadBounds
           );
-          if (hitObs) {
+          if (hitObs && state.powerUps.shield <= 0) {
             craft.invulnTimer = CFG.OBSTACLES.INVULN_DURATION;
             craft.speed = Math.max(
               CFG.OBSTACLES.MIN_POST_HIT_SPEED,
@@ -1127,6 +1222,7 @@
         if (now - lastHudUpdate > 100) {
           dom.hudFps.textContent = String(Math.round(telemetry.fps));
           updateHullTag();
+          updateCollectibleHUD();
           updateWindTag();
           updateSpeedTag();
           updateRuntimeTag();
@@ -1272,7 +1368,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 1 Phase 09 Obstacles & Collisions initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 1 Phase 10 Coins & Power-Ups initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

@@ -6,7 +6,7 @@
   WindRacer.CONFIG = {
     GAME_ID: 'G0061',
     GAME_TITLE: 'WIND RACER',
-    STAGE_LABEL: 'Stage 1 · Phase 09',
+    STAGE_LABEL: 'Stage 1 · Phase 10',
 
     // Reference logical baseline (rendering scales dynamically to any viewport)
     LOGICAL_WIDTH: 1280,
@@ -36,6 +36,30 @@
       STREAK_COUNT: 34,
       CLOUD_SHADOW_COUNT: 4,
       RIBBON_SEGMENTS: 20
+    },
+
+    // Coins & Power-Ups (Phase 10)
+    COLLECTIBLES: {
+      COIN_VALUE: 10,
+      MAGNET_PULL_RADIUS: 220,
+      MAGNET_PULL_SPEED: 480,
+      NITRO_SPEED_BONUS: 240,
+      DURATIONS: {
+        nitro: 5.0,
+        shield: 7.0,
+        magnet: 8.0,
+        doubleScore: 10.0
+      },
+      SPAWN_GAP_MIN: 180,
+      SPAWN_GAP_MAX: 300,
+      TYPES: {
+        coin: { kind: 'coin', label: 'COIN', color: '#f59e0b', accent: '#fef08a', radius: 14 },
+        nitro: { kind: 'nitro', label: 'NITRO', short: 'N', color: '#f97316', accent: '#ffedd5', radius: 18 },
+        shield: { kind: 'shield', label: 'SHIELD', short: 'S', color: '#0ea5e9', accent: '#e0f2fe', radius: 18 },
+        magnet: { kind: 'magnet', label: 'MAGNET', short: 'M', color: '#8b5cf6', accent: '#ede9fe', radius: 18 },
+        repair: { kind: 'repair', label: 'REPAIR', short: '+', color: '#10b981', accent: '#d1fae5', radius: 18 },
+        doubleScore: { kind: 'doubleScore', label: '2X', short: '2X', color: '#ec4899', accent: '#fce7f3', radius: 18 }
+      }
     },
 
     // Obstacles & collision penalties (Phase 09)

@@ -208,6 +208,7 @@
       this._drawCurbsAndGuardrails(ctx, H, state);
       this._drawRoadMarkings(ctx, H, state);
       this._drawWindZones(ctx, H, state);
+      this._drawCollectibles(ctx, H, state);
       this._drawObstacles(ctx, H, state);
 
       // 3. Scenic landmarks anchored inside left & right shoulders
@@ -499,6 +500,68 @@
       }
 
       ctx.restore();
+    }
+
+    _drawCollectibles(ctx, H, state) {
+      const items = state.collectibles;
+      if (!items || items.length === 0) return;
+
+      const r = this.road;
+      const roadLeft = r.left + r.curbWidth;
+      const innerW = Math.max(1, r.width - r.curbWidth * 2);
+
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i];
+        if (item.collected || item.y + item.radius < -30 || item.y - item.radius > H + 30) {
+          continue;
+        }
+
+        const cx = roadLeft + item.xNorm * innerW;
+        const cy = item.y;
+        const bob = Math.sin(state.worldTime * 5 + item.id) * 2.2;
+
+        ctx.save();
+        ctx.translate(cx, cy + bob);
+
+        if (item.kind === 'coin') {
+          const spinW = Math.max(0.38, Math.abs(Math.cos(state.worldTime * 4.5 + item.id)));
+          ctx.scale(spinW, 1);
+          ctx.fillStyle = item.color;
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = item.accent;
+          ctx.beginPath();
+          ctx.arc(0, 0, item.radius * 0.52, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Power-up orb with crisp badge letter
+          ctx.fillStyle = item.accent;
+          ctx.beginPath();
+          ctx.arc(0, 0, item.radius + 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = item.color;
+          ctx.strokeStyle = '#0f2942';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(item.short, 0, 1);
+        }
+
+        ctx.restore();
+      }
     }
 
     _drawObstacles(ctx, H, state) {
@@ -884,6 +947,19 @@
       ctx.beginPath();
       ctx.ellipse(6, 10, 26, 44, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Active Shield bubble around craft
+      if (state.powerUps && state.powerUps.shield > 0 && state.mode === this.cfg.STATES.PLAYING) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.16)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.92)';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 44, 56, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Subtle active wind aura ring around craft when inside a wind zone
       if (state.activeWind && state.activeWind.active && state.mode === this.cfg.STATES.PLAYING) {

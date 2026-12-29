@@ -1,6 +1,6 @@
 # G0061 — Wind Racer
 
-**Stage 1: Project Foundation · Phases 01–09**
+**Stage 1: Project Foundation · Phases 01–10**
 
 Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime theme, responsive high-DPI HTML5 Canvas with a wide **80% canvas-width scrolling racing road**, smooth **free-steering vehicle physics (`WASD` & Arrow keys)** with curb collision boundaries, **Tailwind / Headwind / Crosswind zones**, a **5-level Selection flow** (all unlocked with Environment, Difficulty, and Mission), a **6-vehicle Garage**, **Start Race Countdown (`3 → 2 → 1 → GO!`)**, fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration (`localStorage`), and per-player progress tracking.
 
@@ -19,6 +19,7 @@ WIND-RACER/
 │   ├── input.js        # Continuous WASD + Arrow key controller with safe clearing
 │   ├── windZones.js    # Tailwind, Headwind & Crosswind zone spawner + physics forces
 │   ├── obstacles.js    # Level-specific obstacle spawner & single-hit collision detection
+│   ├── collectibles.js # Coins & Power-Ups (Nitro, Shield, Magnet, Repair, 2X Score)
 │   ├── gameLoop.js     # Fixed-timestep requestAnimationFrame loop + FPS telemetry
 │   ├── renderer.js     # DPR-scaled HTML5 Canvas 2D renderer & sky backdrop
 │   └── main.js         # State manager, registration/switching & keyboard controls
@@ -37,6 +38,9 @@ Open `http://localhost:8080` in your browser.
 Open `index.html` directly in any modern browser. (Scripts use the global `window.WindRacer` namespace so it works over both `http://` and `file://`.)
 
 ## Features
+- **Coins & Power-Ups (Phase 10)**:
+  - Collectible **Coins** (`+10` score, `+20` with 2X Score) and 5 Power-Ups: **Nitro** (`+240` speed boost), **Shield** (absorbs obstacle hits), **Magnet** (pulls nearby coins), **Repair** (`+1` Hull), and **Double Score** (`2X` coin & distance points).
+  - Live active power-up countdown timers in the top-right HUD and single-collection protection to prevent duplicate rewards.
 - **Obstacles & Collisions (Phase 09)**:
   - Level-specific obstacles (Buoys, Drift Crates, Alpine Boulders, Ice Cones, Sandstone Rocks, Barricades, Storm Debris/Pylons, Aero Drones, Laser Gates) with fair lane spacing.
   - Single-hit collision detection (`obs.hit` flag + `1.25 s` invulnerability flash) prevents repeated damage from one obstacle, applying a speed penalty and `HULL: 3/3` HUD feedback.
