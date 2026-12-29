@@ -594,7 +594,38 @@
         ctx.ellipse(3, 5, w * 0.48, h * 0.46, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        if (obs.kind === 'truck') {
+        if (obs.kind === 'ice_block') {
+          // Crystalline ice block
+          this._roundRect(ctx, -w * 0.46, -h * 0.44, w * 0.92, h * 0.88, 6);
+          ctx.fillStyle = obs.color;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#0284c7';
+          ctx.stroke();
+
+          ctx.fillStyle = obs.accent;
+          ctx.fillRect(-w * 0.3, -h * 0.28, w * 0.35, h * 0.18);
+        } else if (obs.kind === 'snow_bank') {
+          // Wide snow drift bank
+          ctx.fillStyle = obs.color;
+          ctx.strokeStyle = obs.accent;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, w * 0.5, h * 0.45, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (obs.kind === 'sliding_log') {
+          // Timber log across lane
+          this._roundRect(ctx, -w * 0.5, -h * 0.42, w, h * 0.84, 6);
+          ctx.fillStyle = obs.color;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#292524';
+          ctx.stroke();
+
+          ctx.fillStyle = obs.accent;
+          ctx.fillRect(-w * 0.36, -3, w * 0.72, 6);
+        } else if (obs.kind === 'truck') {
           // Top-down storm cargo truck
           this._roundRect(ctx, -w * 0.44, -h * 0.46, w * 0.88, h * 0.92, 6);
           ctx.fillStyle = obs.color;

@@ -59,6 +59,7 @@
       hull: CFG.OBSTACLES.MAX_HULL,
       collisions: 0,
       nitroActivations: 0,
+      shieldCollections: 0,
       raceTimeLeft: 0,
       missionPassed: false,
       coins: 0,
@@ -639,7 +640,10 @@
     }
 
     function updateHullTag() {
-      if (dom.hitsTag && state.level && state.level.targetNitro !== undefined) {
+      if (dom.hitsTag && state.level && state.level.targetShield !== undefined) {
+        dom.hitsTag.classList.remove('hidden');
+        dom.hitsTag.textContent = 'SHIELD: ' + state.shieldCollections + '/' + state.level.targetShield;
+      } else if (dom.hitsTag && state.level && state.level.targetNitro !== undefined) {
         dom.hitsTag.classList.remove('hidden');
         dom.hitsTag.textContent = 'NITRO: ' + state.nitroActivations + '/' + state.level.targetNitro;
       } else if (dom.hitsTag && state.level && state.level.maxCollisions !== undefined) {
@@ -810,6 +814,7 @@
       state.hull = CFG.OBSTACLES.MAX_HULL;
       state.collisions = 0;
       state.nitroActivations = 0;
+      state.shieldCollections = 0;
       state.raceTimeLeft = state.level && state.level.durationSeconds ? state.level.durationSeconds : 0;
       state.missionPassed = false;
       state.coins = 0;
@@ -1115,13 +1120,15 @@
           }
         }
 
-        // 2. Smooth free lateral steering (zero lane snapping) + crosswind drift
+        // 2. Smooth free lateral steering (zero lane snapping) + crosswind drift + ice slip
         const speedNorm = Math.min(1, craft.speed / vehMaxSpeed);
         const steerScale = 0.58 + 0.42 * speedNorm;
+        const dampScale =
+          state.level && state.level.steerDampScale !== undefined ? state.level.steerDampScale : 1;
         if (ctrl.steer !== 0) {
           craft.steerVel += ctrl.steer * vehSteerAccel * steerScale * dt;
         } else {
-          const damp = Math.exp(-vehSteerDamp * dt);
+          const damp = Math.exp(-vehSteerDamp * dampScale * dt);
           craft.steerVel *= damp;
           if (Math.abs(craft.steerVel) < 0.004) craft.steerVel = 0;
         }
@@ -1209,6 +1216,8 @@
           } else if (CFG.COLLECTIBLES.DURATIONS[item.kind]) {
             if (item.kind === 'nitro') {
               state.nitroActivations += 1;
+            } else if (item.kind === 'shield') {
+              state.shieldCollections += 1;
             }
             state.powerUps[item.kind] = CFG.COLLECTIBLES.DURATIONS[item.kind];
           }
@@ -1248,11 +1257,19 @@
           }
         }
 
-        // Timed level completion check (Urban Breeze 60s, Desert Escape 75s, Thunder Chase 90s)
+        // Timed level completion check (Urban Breeze 60s, Desert Escape 75s, Thunder Chase 90s, Frozen Fury 120s)
         if (state.level && state.level.durationSeconds) {
           state.raceTimeLeft = Math.max(0, state.raceTimeLeft - dt);
           if (state.raceTimeLeft <= 0) {
-            if (state.level.targetNitro) {
+            if (state.level.targetShield) {
+              const passed = state.shieldCollections >= state.level.targetShield;
+              finishLevel(
+                passed,
+                passed
+                  ? 'Collected ' + state.shieldCollections + '/' + state.level.targetShield + ' Shields!'
+                  : 'Collected ' + state.shieldCollections + '/' + state.level.targetShield + ' Shields — needed ' + state.level.targetShield + '.'
+              );
+            } else if (state.level.targetNitro) {
               const passed = state.nitroActivations >= state.level.targetNitro;
               finishLevel(
                 passed,
@@ -1491,7 +1508,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 1 Phase 13 Thunder Chase Level initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 1 Phase 14 Frozen Fury Level initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

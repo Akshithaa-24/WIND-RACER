@@ -56,16 +56,21 @@
       badgeColor: '#6d28d9'
     },
     {
-      id: 'storm_corridor',
+      id: 'frozen_fury',
       number: '04',
-      name: 'STORM CORRIDOR',
-      environment: 'Gale-Force Coastal Causeway',
+      name: 'FROZEN FURY',
+      environment: 'Snowy Alpine Pass (Ice Blocks, Snow Banks & Sliding Logs)',
       difficulty: 'EXPERT',
-      mission: 'Power through heavy headwinds and chain tailwind bursts.',
+      mission: 'Collect 2 Shields in the 120s icy race (200 km/h max).',
       unlocked: true,
-      accent: '#8b5cf6',
-      badgeBg: 'rgba(237, 233, 254, 0.95)',
-      badgeColor: '#6d28d9'
+      durationSeconds: 120,
+      maxSpeedKmh: 200,
+      targetShield: 2,
+      windScale: 1.55,
+      steerDampScale: 0.45,
+      accent: '#38bdf8',
+      badgeBg: 'rgba(224, 242, 254, 0.95)',
+      badgeColor: '#0284c7'
     },
     {
       id: 'skyline_apex',
