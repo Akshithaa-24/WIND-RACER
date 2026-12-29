@@ -6,7 +6,7 @@
   WindRacer.CONFIG = {
     GAME_ID: 'G0061',
     GAME_TITLE: 'WIND RACER',
-    STAGE_LABEL: 'Stage 1 · Phase 04',
+    STAGE_LABEL: 'Stage 1 · Phase 05',
 
     // Reference logical baseline (rendering scales dynamically to any viewport)
     LOGICAL_WIDTH: 1280,
@@ -36,6 +36,24 @@
       STREAK_COUNT: 34,
       CLOUD_SHADOW_COUNT: 4,
       RIBBON_SEGMENTS: 20
+    },
+
+    // Free-steering vehicle physics (no lane snapping)
+    VEHICLE: {
+      LAUNCH_SPEED: 180,
+      MIN_SPEED: 0,
+      MAX_SPEED: 780,
+      SPEED_TO_KMH: 0.3, // 780 px/s -> 234 km/h
+      ACCEL_RATE: 540,
+      BRAKE_RATE: 760,
+      COAST_DRAG: 185,
+      BOUNDARY_SCRUB_RATE: 220, // Slight speed loss while rubbing the curb
+      STEER_ACCEL: 8.6,
+      STEER_DAMPING: 10.5,
+      MAX_STEER_VEL: 1.55,
+      BOUNDARY_BOUNCE: 0.16,
+      MAX_BANK_ANGLE: 0.24,
+      CRAFT_HALF_WIDTH_BASE: 33 // Wingtip half-width at scale=1
     },
 
     // Light coastal-alpine racing palette

@@ -1,8 +1,8 @@
 # G0061 — Wind Racer
 
-**Stage 1: Project Foundation · Phases 01–04**
+**Stage 1: Project Foundation · Phases 01–05**
 
-Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime theme, responsive high-DPI HTML5 Canvas with a wide **80% canvas-width scrolling racing road** and scenic surroundings, fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration with `localStorage` persistence, and per-player progress tracking.
+Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime theme, responsive high-DPI HTML5 Canvas with a wide **80% canvas-width scrolling racing road**, smooth **free-steering vehicle physics (`WASD` & Arrow keys)** with curb collision boundaries, fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration (`localStorage`), and per-player progress tracking.
 
 ## Project Structure
 
@@ -12,8 +12,9 @@ WIND-RACER/
 ├── css/
 │   └── style.css       # Light-themed responsive styling and frosted UI cards
 ├── js/
-│   ├── config.js       # Game constants, light sky palette, ranks & storage keys
+│   ├── config.js       # Game constants, vehicle physics, palette & storage keys
 │   ├── storage.js      # Multi-profile localStorage store & legacy v1 migration
+│   ├── input.js        # Continuous WASD + Arrow key controller with safe clearing
 │   ├── gameLoop.js     # Fixed-timestep requestAnimationFrame loop + FPS telemetry
 │   ├── renderer.js     # DPR-scaled HTML5 Canvas 2D renderer & sky backdrop
 │   └── main.js         # State manager, registration/switching & keyboard controls
@@ -32,6 +33,11 @@ Open `http://localhost:8080` in your browser.
 Open `index.html` directly in any modern browser. (Scripts use the global `window.WindRacer` namespace so it works over both `http://` and `file://`.)
 
 ## Features
+- **Vehicle Movement & Physics (Phase 05)**:
+  - Smooth acceleration (`W` / `↑`), braking with tail-light glow (`S` / `↓`), aerodynamic coast drag, and free lateral steering without lane snapping (`A` / `D` or `←` / `→`).
+  - Live `SPEED` chip (`km/h`) in the bottom HUD and boost/brake plume feedback.
+  - Strict responsive road boundary collision inside the 80% road curbs with gentle rebound, speed scrub, and contact sparks.
+  - Telemetry overlay moved to `T` so `D` steers right cleanly.
 - **Racing Environment (Phase 04)**:
   - Responsive scrolling highway occupying **exact 80% of canvas width** at every screen size (4 racing lanes, crowned tarmac, scrolling dashes, tailwind chevrons, cerulean/white curbs, and periodic sector gates).
   - Scenic sunlit meadow shoulders (10% each side) with safety guardrails, spinning wind turbines, layered trees, lamp posts, fluttering wind pennants, wildflowers, cloud shadows, and downward breeze streaks.
@@ -50,7 +56,11 @@ Open `index.html` directly in any modern browser. (Scripts use the global `windo
 
 | Key | Action |
 | --- | --- |
+| `W` / `↑` | Accelerate |
+| `S` / `↓` | Brake |
+| `A` / `←` | Steer left (free steering) |
+| `D` / `→` | Steer right (free steering) |
 | `Enter` / `Space` | Start game or resume simulation |
 | `P` / `Esc` | Pause / resume (or close open menu modal) |
-| `D` | Toggle live Canvas telemetry overlay |
+| `T` | Toggle live Canvas telemetry overlay |
 | `R` | Reset simulation and return to menu |

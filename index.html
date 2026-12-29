@@ -71,7 +71,7 @@
             </svg>
           </div>
 
-          <p class="eyebrow">G0061 · STAGE 1 · PHASE 04</p>
+          <p class="eyebrow">G0061 · STAGE 1 · PHASE 05</p>
           <h1 class="main-title">WIND <span>RACER</span></h1>
           <p class="subtitle">
             Ride the bright alpine tailwinds. Register your pilot profile, track your flights, and soar.
@@ -99,9 +99,9 @@
           </div>
 
           <div class="controls-hint">
-            <span><kbd>Enter</kbd> / <kbd>Space</kbd> Start</span>
+            <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Drive</span>
             <span><kbd>P</kbd> Pause</span>
-            <span><kbd>D</kbd> Telemetry</span>
+            <span><kbd>T</kbd> Telemetry</span>
             <span><kbd>R</kbd> Reset</span>
           </div>
         </div>
@@ -166,23 +166,23 @@
             <div class="info-item">
               <span class="info-badge">02</span>
               <div>
-                <h3>Launch the Wind Tunnel</h3>
-                <p>Click <strong>START GAME</strong> or press <kbd>Enter</kbd> / <kbd>Space</kbd> to engage high-speed airflow and log flight time and distance.</p>
+                <h3>Drive with Smooth Controls</h3>
+                <p>Use <kbd>W</kbd>/<kbd>↑</kbd> to accelerate, <kbd>S</kbd>/<kbd>↓</kbd> to brake, and <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> for free steering across the full 80% road with curb boundaries.</p>
               </div>
             </div>
             <div class="info-item">
               <span class="info-badge">03</span>
               <div>
                 <h3>Pause, Reset &amp; Telemetry</h3>
-                <p>Toggle live Canvas diagnostics with <kbd>D</kbd> and pause anytime with <kbd>P</kbd> or <kbd>Esc</kbd>. Sessions save automatically on pause/reset.</p>
+                <p>Toggle live Canvas diagnostics with <kbd>T</kbd> and pause anytime with <kbd>P</kbd> or <kbd>Esc</kbd>. Sessions save automatically on pause/reset.</p>
               </div>
             </div>
           </div>
 
           <div class="shortcut-strip" aria-label="Keyboard shortcuts">
-            <span><kbd>Enter</kbd> / <kbd>Space</kbd> Start / Resume</span>
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd> Drive</span>
             <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause / Close</span>
-            <span><kbd>D</kbd> Telemetry</span>
+            <span><kbd>T</kbd> Telemetry</span>
             <span><kbd>R</kbd> Reset</span>
           </div>
 
@@ -270,11 +270,15 @@
       <!-- Subtle bottom bar during play -->
       <footer class="hud-bottom hidden" id="hudBottom">
         <div class="controls-hint">
-          <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause</span>
-          <span><kbd>D</kbd> Toggle Telemetry</span>
-          <span><kbd>R</kbd> Reset Loop</span>
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd> Drive</span>
+          <span><kbd>P</kbd> Pause</span>
+          <span><kbd>T</kbd> Telemetry</span>
+          <span><kbd>R</kbd> Reset</span>
         </div>
-        <div class="runtime-tag" id="runtimeTag">LOOP: ACTIVE · 00:00.0</div>
+        <div class="hud-bottom-right">
+          <div class="speed-tag" id="speedTag">SPEED: 0 km/h</div>
+          <div class="runtime-tag" id="runtimeTag">LOOP: ACTIVE · 00:00.0</div>
+        </div>
       </footer>
     </div>
   </main>
@@ -286,6 +290,7 @@
   <!-- Ordered scripts (global namespace for both HTTP and file:// compatibility) -->
   <script src="js/config.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/input.js"></script>
   <script src="js/gameLoop.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/main.js"></script>

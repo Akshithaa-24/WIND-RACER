@@ -97,9 +97,33 @@
         shoulderWidth: r.shoulderWidth,
         laneCount: r.laneCount,
         laneWidth: r.laneWidth,
+        curbWidth: r.curbWidth,
         getLaneX: function (laneIndex) {
           return r.left + r.laneWidth * (laneIndex + 0.5);
         }
+      };
+    }
+
+    /**
+     * Computes exact responsive vehicle scale and playable horizontal bounds
+     * so wingtips always stay strictly inside the 80% road curbs.
+     */
+    getVehicleMetrics() {
+      const r = this.road;
+      const scale = Math.max(0.68, Math.min(1.18, r.width / 820));
+      const edgePad = Math.max(4, Math.min(8, r.width * 0.006));
+      const halfWidth = this.cfg.VEHICLE.CRAFT_HALF_WIDTH_BASE * scale;
+      const minX = r.left + r.curbWidth + edgePad + halfWidth;
+      const maxX = r.right - r.curbWidth - edgePad - halfWidth;
+      const usableHalfW = Math.max(0, (maxX - minX) * 0.5);
+      return {
+        scale: scale,
+        halfWidth: halfWidth,
+        minX: minX,
+        maxX: maxX,
+        centerX: r.centerX,
+        usableHalfW: usableHalfW,
+        y: this.viewHeight * this.cfg.ROAD.CRAFT_Y_RATIO
       };
     }
 
@@ -569,16 +593,17 @@
     }
 
     _drawSlipstreamAndCraft(ctx, H, state) {
-      const r = this.road;
+      const m = this.getVehicleMetrics();
       const craft = state.craft;
-      const usableHalfW = Math.max(20, r.width * 0.5 - r.curbWidth - 36);
-      const craftX = r.centerX + craft.normX * usableHalfW;
+      const usableHalfW = m.usableHalfW;
+      const craftX = m.centerX + craft.normX * usableHalfW;
       const craftY = H * this.cfg.ROAD.CRAFT_Y_RATIO;
-      const scale = Math.max(0.68, Math.min(1.18, r.width / 820));
+      const scale = m.scale;
+      const speedNorm = Math.max(0, Math.min(1, craft.speed / this.cfg.VEHICLE.MAX_SPEED));
 
       // Draw dual aerodynamic wingtip slipstream ribbons trailing down the road
       const trail = craft.trail;
-      if (trail && trail.length > 1) {
+      if (trail && trail.length > 1 && speedNorm > 0.04) {
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -589,21 +614,40 @@
             const p0 = trail[i - 1];
             const p1 = trail[i];
             const t = i / trail.length;
-            const x0 = r.centerX + p0.normX * usableHalfW + ox;
-            const x1 = r.centerX + p1.normX * usableHalfW + ox;
+            const alpha = t * (0.25 + speedNorm * 0.42);
+            const x0 = m.centerX + p0.normX * usableHalfW + ox;
+            const x1 = m.centerX + p1.normX * usableHalfW + ox;
             const y0 = craftY + (trail.length - 1 - (i - 1)) * (9 * scale);
             const y1 = craftY + (trail.length - 1 - i) * (9 * scale);
 
             ctx.strokeStyle =
               o === 0
-                ? 'rgba(20, 184, 166, ' + (t * 0.58).toFixed(3) + ')'
-                : 'rgba(56, 189, 248, ' + (t * 0.52).toFixed(3) + ')';
+                ? 'rgba(20, 184, 166, ' + alpha.toFixed(3) + ')'
+                : 'rgba(56, 189, 248, ' + (alpha * 0.9).toFixed(3) + ')';
             ctx.lineWidth = (1.2 + t * 3.2) * scale;
             ctx.beginPath();
             ctx.moveTo(x0, y0 + 26 * scale);
             ctx.lineTo(x1, y1 + 26 * scale);
             ctx.stroke();
           }
+        }
+        ctx.restore();
+      }
+
+      // Draw subtle curb boundary contact sparks if brushing left/right edge
+      if (craft.boundaryHit !== 0 && state.mode === this.cfg.STATES.PLAYING) {
+        const edgeX = craft.boundaryHit < 0 ? craftX - m.halfWidth + 2 : craftX + m.halfWidth - 2;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.95)';
+        ctx.lineCap = 'round';
+        for (let s = 0; s < 5; s += 1) {
+          const ang = (craft.boundaryHit < 0 ? 0.3 : Math.PI - 0.3) + (Math.sin(state.worldTime * 42 + s * 2.1) * 0.45);
+          const len = (10 + ((s * 7) % 14)) * scale;
+          ctx.lineWidth = (2.2 - s * 0.25) * scale;
+          ctx.beginPath();
+          ctx.moveTo(edgeX, craftY + (s - 2) * 5 * scale);
+          ctx.lineTo(edgeX + Math.cos(ang) * len, craftY + (s - 2) * 5 * scale + Math.abs(Math.sin(ang)) * len * 1.4 + 6 * scale);
+          ctx.stroke();
         }
         ctx.restore();
       }
@@ -620,20 +664,26 @@
       ctx.ellipse(6, 10, 26, 44, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rear tailwind boost plume
-      const flicker = 0.85 + Math.sin(state.worldTime * 36) * 0.15;
-      const jetLen = (state.mode === this.cfg.STATES.PLAYING ? 56 : 32) * flicker;
-      const jetGrad = ctx.createLinearGradient(0, 34, 0, 34 + jetLen);
-      jetGrad.addColorStop(0, 'rgba(251, 191, 36, 0.95)');
-      jetGrad.addColorStop(0.45, 'rgba(20, 184, 166, 0.65)');
-      jetGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
-      ctx.fillStyle = jetGrad;
-      ctx.beginPath();
-      ctx.moveTo(-9, 34);
-      ctx.lineTo(0, 34 + jetLen);
-      ctx.lineTo(9, 34);
-      ctx.closePath();
-      ctx.fill();
+      // Rear tailwind boost plume scales with live speed & throttle
+      const flicker = 0.85 + Math.sin(state.worldTime * 38) * 0.15;
+      const baseJet =
+        state.mode === this.cfg.STATES.PLAYING
+          ? 12 + speedNorm * 46 + (craft.accelerating ? 26 : 0) - (craft.braking ? 18 : 0)
+          : 30;
+      const jetLen = Math.max(0, baseJet * flicker);
+      if (jetLen > 3) {
+        const jetGrad = ctx.createLinearGradient(0, 34, 0, 34 + jetLen);
+        jetGrad.addColorStop(0, craft.accelerating ? 'rgba(254, 240, 138, 0.98)' : 'rgba(251, 191, 36, 0.92)');
+        jetGrad.addColorStop(0.45, 'rgba(20, 184, 166, 0.68)');
+        jetGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+        ctx.fillStyle = jetGrad;
+        ctx.beginPath();
+        ctx.moveTo(-9, 34);
+        ctx.lineTo(0, 34 + jetLen);
+        ctx.lineTo(9, 34);
+        ctx.closePath();
+        ctx.fill();
+      }
 
       // Swept aero side wings
       ctx.fillStyle = this.cfg.COLORS.CRAFT_SHADE;
@@ -674,6 +724,21 @@
       ctx.fill();
       ctx.stroke();
 
+      // Crisp rear brake lights when braking (S / ArrowDown)
+      if (craft.braking && state.mode === this.cfg.STATES.PLAYING) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(-14, 34, 4.2, 0, Math.PI * 2);
+        ctx.arc(14, 34, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.34)';
+        ctx.beginPath();
+        ctx.arc(-14, 35, 11, 0, Math.PI * 2);
+        ctx.arc(14, 35, 11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       // Canopy cockpit glass
       ctx.fillStyle = this.cfg.COLORS.CRAFT_COCKPIT;
       ctx.beginPath();
@@ -698,12 +763,15 @@
     _drawDebugPanel(ctx, state, telemetry) {
       const panelX = Math.max(16, this.road.left + 14);
       const panelY = 76;
-      const panelW = Math.min(286, Math.max(220, this.viewWidth - 32));
-      const panelH = 148;
+      const panelW = Math.min(296, Math.max(230, this.viewWidth - 32));
+      const panelH = 182;
       const roadPct = ((this.road.width / this.viewWidth) * 100).toFixed(0);
+      const kmh = Math.round(state.craft.speed * this.cfg.VEHICLE.SPEED_TO_KMH);
+      const boundLabel =
+        state.craft.boundaryHit < 0 ? 'LEFT CURB' : state.craft.boundaryHit > 0 ? 'RIGHT CURB' : 'CLEAR';
 
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
       ctx.strokeStyle = 'rgba(14, 116, 144, 0.30)';
       ctx.lineWidth = 1.25;
       this._roundRect(ctx, panelX, panelY, panelW, panelH, 14);
@@ -712,14 +780,16 @@
 
       ctx.font = '800 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.fillStyle = '#0284c7';
-      ctx.fillText(this.cfg.GAME_ID + ' · LOOP & ROAD TELEMETRY', panelX + 14, panelY + 24);
+      ctx.fillText(this.cfg.GAME_ID + ' · VEHICLE & ROAD TELEMETRY', panelX + 14, panelY + 24);
 
       ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.fillStyle = this.cfg.COLORS.HUD_TEXT;
       const lines = [
         'MODE   : ' + state.mode,
         'FPS    : ' + Math.round(telemetry.fps) + '  (' + telemetry.frameTimeMs.toFixed(1) + ' ms)',
-        'WIND   : ' + Math.round(state.windSpeed) + ' kt',
+        'SPEED  : ' + kmh + ' km/h (' + Math.round(state.craft.speed) + ' px/s)',
+        'STEER  : x=' + state.craft.normX.toFixed(2) + ' vx=' + state.craft.steerVel.toFixed(2),
+        'BOUND  : ' + boundLabel,
         'CANVAS : ' + this.viewWidth + ' × ' + this.viewHeight,
         'ROAD   : ' + Math.round(this.road.width) + 'px (' + roadPct + '% width)',
         'FRAMES : ' + telemetry.totalFrames

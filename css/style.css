@@ -964,6 +964,15 @@ kbd {
   z-index: 15;
 }
 
+.hud-bottom-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.speed-tag,
 .runtime-tag {
   padding: 7px 14px;
   border-radius: 999px;
@@ -973,10 +982,28 @@ kbd {
   box-shadow: var(--shadow-chip);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
+}
+
+.speed-tag {
+  color: var(--accent-sky);
+  min-width: 126px;
+  text-align: center;
+}
+
+.speed-tag.boosting {
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(254, 249, 195, 0.9);
+}
+
+.speed-tag.braking {
+  color: var(--danger);
+  border-color: rgba(220, 38, 38, 0.35);
+  background: rgba(254, 226, 226, 0.88);
 }
 
 .noscript-warning {
