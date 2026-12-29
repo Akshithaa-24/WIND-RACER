@@ -108,11 +108,15 @@
      * Computes exact responsive vehicle scale and playable horizontal bounds
      * so wingtips always stay strictly inside the 80% road curbs.
      */
-    getVehicleMetrics() {
+    getVehicleMetrics(vehicle) {
       const r = this.road;
       const scale = Math.max(0.68, Math.min(1.18, r.width / 820));
       const edgePad = Math.max(4, Math.min(8, r.width * 0.006));
-      const halfWidth = this.cfg.VEHICLE.CRAFT_HALF_WIDTH_BASE * scale;
+      const baseHalf =
+        vehicle && vehicle.stats && vehicle.stats.halfWidthBase
+          ? vehicle.stats.halfWidthBase
+          : this.cfg.VEHICLE.CRAFT_HALF_WIDTH_BASE;
+      const halfWidth = baseHalf * scale;
       const minX = r.left + r.curbWidth + edgePad + halfWidth;
       const maxX = r.right - r.curbWidth - edgePad - halfWidth;
       const usableHalfW = Math.max(0, (maxX - minX) * 0.5);
@@ -718,13 +722,20 @@
     }
 
     _drawSlipstreamAndCraft(ctx, H, state) {
-      const m = this.getVehicleMetrics();
+      const vehicle =
+        state.vehicle ||
+        (WindRacer.getVehicleById ? WindRacer.getVehicleById(WindRacer.DEFAULT_VEHICLE_ID) : null);
+      const m = this.getVehicleMetrics(vehicle);
       const craft = state.craft;
       const usableHalfW = m.usableHalfW;
       const craftX = m.centerX + craft.normX * usableHalfW;
       const craftY = H * this.cfg.ROAD.CRAFT_Y_RATIO;
       const scale = m.scale;
-      const speedNorm = Math.max(0, Math.min(1, craft.speed / this.cfg.VEHICLE.MAX_SPEED));
+      const topSpeed = vehicle && vehicle.stats ? vehicle.stats.maxSpeed : this.cfg.VEHICLE.MAX_SPEED;
+      const speedNorm = Math.max(0, Math.min(1, craft.speed / topSpeed));
+      const colors = vehicle ? vehicle.colors : null;
+      const ribA = colors ? colors.ribbonA : 'rgba(20, 184, 166, ';
+      const ribB = colors ? colors.ribbonB : 'rgba(56, 189, 248, ';
 
       // Draw dual aerodynamic wingtip slipstream ribbons trailing down the road
       const trail = craft.trail;
@@ -745,10 +756,7 @@
             const y0 = craftY + (trail.length - 1 - (i - 1)) * (9 * scale);
             const y1 = craftY + (trail.length - 1 - i) * (9 * scale);
 
-            ctx.strokeStyle =
-              o === 0
-                ? 'rgba(20, 184, 166, ' + alpha.toFixed(3) + ')'
-                : 'rgba(56, 189, 248, ' + (alpha * 0.9).toFixed(3) + ')';
+            ctx.strokeStyle = o === 0 ? ribA + alpha.toFixed(3) + ')' : ribB + (alpha * 0.9).toFixed(3) + ')';
             ctx.lineWidth = (1.2 + t * 3.2) * scale;
             ctx.beginPath();
             ctx.moveTo(x0, y0 + 26 * scale);
@@ -824,40 +832,184 @@
         ctx.fill();
       }
 
-      // Swept aero side wings
-      ctx.fillStyle = this.cfg.COLORS.CRAFT_SHADE;
-      ctx.strokeStyle = this.cfg.COLORS.CRAFT_OUTLINE;
+      const shape = vehicle ? vehicle.shape : 'gt';
+      const c = colors || {
+        body: this.cfg.COLORS.CRAFT_BODY,
+        wing: this.cfg.COLORS.CRAFT_SHADE,
+        accent: this.cfg.COLORS.CRAFT_ACCENT_ALT,
+        trim: this.cfg.COLORS.CRAFT_ACCENT,
+        cockpit: this.cfg.COLORS.CRAFT_COCKPIT,
+        outline: this.cfg.COLORS.CRAFT_OUTLINE
+      };
+
+      ctx.strokeStyle = c.outline;
       ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(0, -14);
-      ctx.lineTo(-32, 18);
-      ctx.lineTo(-26, 26);
-      ctx.lineTo(0, 14);
-      ctx.lineTo(26, 26);
-      ctx.lineTo(32, 18);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
 
-      // Main white aerodynamic fuselage
-      ctx.fillStyle = this.cfg.COLORS.CRAFT_BODY;
-      ctx.beginPath();
-      ctx.moveTo(0, -46);
-      ctx.quadraticCurveTo(18, -20, 15, 24);
-      ctx.lineTo(10, 35);
-      ctx.lineTo(-10, 35);
-      ctx.lineTo(-15, 24);
-      ctx.quadraticCurveTo(-18, -20, 0, -46);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      if (shape === 'interceptor') {
+        // RED PHANTOM: long needle nose & swept-back interceptor wings
+        ctx.fillStyle = c.wing;
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(-30, 24);
+        ctx.lineTo(-20, 30);
+        ctx.lineTo(0, 18);
+        ctx.lineTo(20, 30);
+        ctx.lineTo(30, 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
 
-      // Center racing stripe
-      ctx.fillStyle = this.cfg.COLORS.CRAFT_ACCENT_ALT;
-      ctx.fillRect(-3.5, -36, 7, 68);
+        ctx.fillStyle = c.body;
+        ctx.beginPath();
+        ctx.moveTo(0, -52);
+        ctx.lineTo(13, -8);
+        ctx.lineTo(11, 34);
+        ctx.lineTo(-11, 34);
+        ctx.lineTo(-13, -8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = c.accent;
+        ctx.fillRect(-2.5, -42, 5, 72);
+      } else if (shape === 'dune_aero') {
+        // DESERT PHANTOM: wide delta-wing desert glider
+        ctx.fillStyle = c.wing;
+        ctx.beginPath();
+        ctx.moveTo(0, -34);
+        ctx.lineTo(-34, 22);
+        ctx.lineTo(-14, 30);
+        ctx.lineTo(14, 30);
+        ctx.lineTo(34, 22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = c.body;
+        ctx.beginPath();
+        ctx.moveTo(0, -44);
+        ctx.quadraticCurveTo(15, -14, 12, 28);
+        ctx.lineTo(-12, 28);
+        ctx.quadraticCurveTo(-15, -14, 0, -44);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = c.trim;
+        ctx.fillRect(-3, -30, 6, 54);
+      } else if (shape === 'beast') {
+        // DESERT BEAST: wide armored hull & twin side pods
+        ctx.fillStyle = c.wing;
+        ctx.beginPath();
+        ctx.rect(-34, -6, 14, 34);
+        ctx.rect(20, -6, 14, 34);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = c.body;
+        ctx.beginPath();
+        ctx.moveTo(-14, -40);
+        ctx.lineTo(14, -40);
+        ctx.lineTo(22, -16);
+        ctx.lineTo(20, 34);
+        ctx.lineTo(-20, 34);
+        ctx.lineTo(-22, -16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = c.accent;
+        ctx.fillRect(-5, -34, 10, 62);
+      } else if (shape === 'stealth') {
+        // SHADOW X: angular faceted stealth dart & split V-tail
+        ctx.fillStyle = c.wing;
+        ctx.beginPath();
+        ctx.moveTo(0, -24);
+        ctx.lineTo(-32, 14);
+        ctx.lineTo(-24, 34);
+        ctx.lineTo(-8, 22);
+        ctx.lineTo(8, 22);
+        ctx.lineTo(24, 34);
+        ctx.lineTo(32, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = c.body;
+        ctx.beginPath();
+        ctx.moveTo(0, -48);
+        ctx.lineTo(16, -6);
+        ctx.lineTo(12, 32);
+        ctx.lineTo(-12, 32);
+        ctx.lineTo(-16, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = c.accent;
+        ctx.fillRect(-2.5, -34, 5, 62);
+      } else if (shape === 'cyber') {
+        // CYBER VOLT: split-prong front nose & neon-edged aero blades
+        ctx.fillStyle = c.wing;
+        ctx.beginPath();
+        ctx.moveTo(0, -12);
+        ctx.lineTo(-33, 14);
+        ctx.lineTo(-28, 28);
+        ctx.lineTo(0, 14);
+        ctx.lineTo(28, 28);
+        ctx.lineTo(33, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = c.body;
+        ctx.beginPath();
+        ctx.moveTo(-8, -46);
+        ctx.lineTo(-3, -28);
+        ctx.lineTo(3, -28);
+        ctx.lineTo(8, -46);
+        ctx.lineTo(16, -10);
+        ctx.lineTo(12, 34);
+        ctx.lineTo(-12, 34);
+        ctx.lineTo(-16, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = c.accent;
+        ctx.fillRect(-3.5, -24, 7, 54);
+      } else {
+        // THUNDER GT (default): sleek curved aero grand tourer
+        ctx.fillStyle = c.wing;
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(-32, 18);
+        ctx.lineTo(-26, 26);
+        ctx.lineTo(0, 14);
+        ctx.lineTo(26, 26);
+        ctx.lineTo(32, 18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = c.body;
+        ctx.beginPath();
+        ctx.moveTo(0, -46);
+        ctx.quadraticCurveTo(18, -20, 15, 24);
+        ctx.lineTo(10, 35);
+        ctx.lineTo(-10, 35);
+        ctx.lineTo(-15, 24);
+        ctx.quadraticCurveTo(-18, -20, 0, -46);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = c.accent;
+        ctx.fillRect(-3.5, -36, 7, 68);
+      }
 
       // Rear spoiler
-      ctx.fillStyle = this.cfg.COLORS.CRAFT_ACCENT;
+      ctx.fillStyle = c.trim;
       ctx.beginPath();
       ctx.roundRect ? ctx.roundRect(-22, 26, 44, 8, 3) : ctx.rect(-22, 26, 44, 8);
       ctx.fill();
@@ -879,7 +1031,7 @@
       }
 
       // Canopy cockpit glass
-      ctx.fillStyle = this.cfg.COLORS.CRAFT_COCKPIT;
+      ctx.fillStyle = c.cockpit;
       ctx.beginPath();
       ctx.moveTo(0, -24);
       ctx.quadraticCurveTo(10, -12, 8, 6);

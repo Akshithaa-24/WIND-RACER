@@ -71,7 +71,7 @@
             </svg>
           </div>
 
-          <p class="eyebrow">G0061 · STAGE 1 · PHASE 06</p>
+          <p class="eyebrow">G0061 · STAGE 1 · PHASE 07</p>
           <h1 class="main-title">WIND <span>RACER</span></h1>
           <p class="subtitle">
             Ride the bright alpine tailwinds. Register your pilot profile, track your flights, and soar.
@@ -81,6 +81,10 @@
             <button type="button" class="btn-primary btn-menu" id="btnStart">
               <span class="btn-icon" aria-hidden="true">▶</span>
               <span>START GAME</span>
+            </button>
+            <button type="button" class="btn-secondary btn-menu" id="btnGarage">
+              <span class="btn-icon" aria-hidden="true">◈</span>
+              <span>VEHICLE GARAGE</span>
             </button>
             <button type="button" class="btn-secondary btn-menu" id="btnHowToPlay">
               <span class="btn-icon" aria-hidden="true">?</span>
@@ -103,6 +107,29 @@
             <span><kbd>P</kbd> Pause</span>
             <span><kbd>T</kbd> Telemetry</span>
             <span><kbd>R</kbd> Reset</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Vehicle Garage Modal -->
+      <section class="overlay hidden" id="garageOverlay" role="dialog" aria-modal="true" aria-labelledby="garageTitle">
+        <div class="modal-card garage-modal">
+          <div class="modal-header-row">
+            <div>
+              <p class="eyebrow">ALL 6 VEHICLES UNLOCKED</p>
+              <h2 id="garageTitle">VEHICLE <span>GARAGE</span></h2>
+            </div>
+            <div class="garage-active-pill" id="garageActivePill">ACTIVE: THUNDER GT</div>
+          </div>
+          <p class="modal-lead">
+            Choose your Wind Racer. Each craft has a unique silhouette, colour scheme, top speed, and handling profile.
+          </p>
+
+          <div class="garage-grid" id="garageGrid" aria-label="Available vehicles"></div>
+
+          <div class="modal-actions space-between">
+            <button type="button" class="btn-secondary" id="btnCloseGarage">BACK TO MENU</button>
+            <button type="button" class="btn-primary" id="btnPlayFromGarage">START GAME</button>
           </div>
         </div>
       </section>
@@ -290,6 +317,7 @@
 
   <!-- Ordered scripts (global namespace for both HTTP and file:// compatibility) -->
   <script src="js/config.js"></script>
+  <script src="js/vehicles.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/input.js"></script>
   <script src="js/windZones.js"></script>

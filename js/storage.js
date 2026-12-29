@@ -100,6 +100,10 @@
       name: name.slice(0, CFG.PLAYER_NAME_MAX),
       createdAt: Number(raw.createdAt) || now,
       lastPlayedAt: Number(raw.lastPlayedAt) || Number(raw.createdAt) || now,
+      selectedVehicleId:
+        typeof raw.selectedVehicleId === 'string' && raw.selectedVehicleId
+          ? raw.selectedVehicleId
+          : WindRacer.DEFAULT_VEHICLE_ID || 'thunder_gt',
       progress: mergeProgress(raw.progress)
     };
   }
@@ -113,6 +117,7 @@
     constructor() {
       this.state = {
         activePlayerId: null,
+        fallbackVehicleId: WindRacer.DEFAULT_VEHICLE_ID || 'thunder_gt',
         profiles: []
       };
       this.legacyProgress = null;
@@ -178,6 +183,27 @@
       return this.state.profiles.length > 0;
     }
 
+    getSelectedVehicleId() {
+      const active = this.getActivePlayer();
+      if (active && active.selectedVehicleId) {
+        return active.selectedVehicleId;
+      }
+      return this.state.fallbackVehicleId || WindRacer.DEFAULT_VEHICLE_ID || 'thunder_gt';
+    }
+
+    setSelectedVehicle(vehicleId) {
+      const veh = WindRacer.getVehicleById ? WindRacer.getVehicleById(vehicleId) : null;
+      const id = veh ? veh.id : WindRacer.DEFAULT_VEHICLE_ID || 'thunder_gt';
+      const active = this.getActivePlayer();
+      if (active) {
+        active.selectedVehicleId = id;
+        this._save();
+      } else {
+        this.state.fallbackVehicleId = id;
+      }
+      return id;
+    }
+
     get() {
       const active = this.getActivePlayer();
       return active ? active.progress : createDefaultProgress();
@@ -230,6 +256,7 @@
         name: name,
         createdAt: now,
         lastPlayedAt: now,
+        selectedVehicleId: this.state.fallbackVehicleId || WindRacer.DEFAULT_VEHICLE_ID || 'thunder_gt',
         progress: initialProgress
       };
 

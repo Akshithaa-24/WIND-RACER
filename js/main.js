@@ -52,6 +52,7 @@
       cloudShadows: createCloudShadows(),
       streaks: createStreaks(),
       windZones: [],
+      vehicle: WindRacer.getVehicleById(WindRacer.DEFAULT_VEHICLE_ID),
       activeWind: {
         active: false,
         id: null,
@@ -106,6 +107,7 @@
 
     const dom = {
       menuOverlay: document.getElementById('menuOverlay'),
+      garageOverlay: document.getElementById('garageOverlay'),
       playerOverlay: document.getElementById('playerOverlay'),
       howToPlayOverlay: document.getElementById('howToPlayOverlay'),
       progressOverlay: document.getElementById('progressOverlay'),
@@ -122,10 +124,17 @@
       menuStatusDot: document.getElementById('menuStatusDot'),
 
       btnStart: document.getElementById('btnStart'),
+      btnGarage: document.getElementById('btnGarage'),
       btnHowToPlay: document.getElementById('btnHowToPlay'),
       btnProgress: document.getElementById('btnProgress'),
       btnPlayers: document.getElementById('btnPlayers'),
       btnPause: document.getElementById('btnPause'),
+
+      // Garage modal
+      garageGrid: document.getElementById('garageGrid'),
+      garageActivePill: document.getElementById('garageActivePill'),
+      btnCloseGarage: document.getElementById('btnCloseGarage'),
+      btnPlayFromGarage: document.getElementById('btnPlayFromGarage'),
 
       // Player Registration & Switching modal
       playerModalLead: document.getElementById('playerModalLead'),
@@ -311,6 +320,99 @@
       }
     }
 
+    function syncActiveVehicle() {
+      const vehId = profiles.getSelectedVehicleId();
+      state.vehicle = WindRacer.getVehicleById(vehId);
+    }
+
+    function renderGarageGrid() {
+      const grid = dom.garageGrid;
+      if (!grid) return;
+
+      const vehicles = WindRacer.VEHICLES || [];
+      const activeId = state.vehicle ? state.vehicle.id : WindRacer.DEFAULT_VEHICLE_ID;
+      if (dom.garageActivePill && state.vehicle) {
+        dom.garageActivePill.textContent = 'ACTIVE: ' + state.vehicle.name;
+      }
+
+      while (grid.firstChild) {
+        grid.removeChild(grid.firstChild);
+      }
+
+      for (let i = 0; i < vehicles.length; i += 1) {
+        const v = vehicles[i];
+        const isSelected = v.id === activeId;
+
+        const card = document.createElement('div');
+        card.className = 'vehicle-card' + (isSelected ? ' selected' : '');
+        card.setAttribute('data-vehicle-id', v.id);
+
+        const head = document.createElement('div');
+        head.className = 'vehicle-card-head';
+
+        const swatch = document.createElement('span');
+        swatch.className = 'vehicle-swatch';
+        swatch.style.background =
+          'linear-gradient(135deg, ' + v.colors.body + ' 0%, ' + v.colors.wing + ' 60%, ' + v.colors.accent + ' 100%)';
+
+        const tag = document.createElement('span');
+        tag.className = 'vehicle-unlocked-tag';
+        tag.textContent = 'UNLOCKED';
+
+        head.appendChild(swatch);
+        head.appendChild(tag);
+
+        const nameEl = document.createElement('h3');
+        nameEl.className = 'vehicle-name';
+        nameEl.textContent = v.name;
+
+        const taglineEl = document.createElement('p');
+        taglineEl.className = 'vehicle-tagline';
+        taglineEl.textContent = v.tagline;
+
+        const bars = document.createElement('div');
+        bars.className = 'vehicle-bars';
+        const metrics = [
+          { label: 'SPEED', val: v.ratings.speed },
+          { label: 'ACCEL', val: v.ratings.accel },
+          { label: 'HANDLE', val: v.ratings.handling }
+        ];
+        for (let m = 0; m < metrics.length; m += 1) {
+          const row = document.createElement('div');
+          row.className = 'vbar-row';
+          const lbl = document.createElement('span');
+          lbl.textContent = metrics[m].label;
+          const track = document.createElement('div');
+          track.className = 'vbar-track';
+          const fill = document.createElement('div');
+          fill.className = 'vbar-fill';
+          fill.style.width = metrics[m].val + '%';
+          track.appendChild(fill);
+          row.appendChild(lbl);
+          row.appendChild(track);
+          bars.appendChild(row);
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-vehicle-select';
+        btn.disabled = isSelected;
+        btn.textContent = isSelected ? 'SELECTED' : 'SELECT';
+        btn.addEventListener('click', function () {
+          profiles.setSelectedVehicle(v.id);
+          syncActiveVehicle();
+          renderGarageGrid();
+        });
+
+        card.appendChild(head);
+        card.appendChild(nameEl);
+        card.appendChild(taglineEl);
+        card.appendChild(bars);
+        card.appendChild(btn);
+        grid.appendChild(card);
+      }
+    }
+
     function updateProgressUI() {
       const active = profiles.getActivePlayer();
       const data = profiles.get();
@@ -404,15 +506,18 @@
     }
 
     function syncUI() {
+      syncActiveVehicle();
       const isMenu = state.mode === CFG.STATES.MENU;
       const isPlaying = state.mode === CFG.STATES.PLAYING;
       const isPaused = state.mode === CFG.STATES.PAUSED;
       const showMainMenu = isMenu && state.activePanel === CFG.PANELS.NONE;
+      const showGarage = isMenu && state.activePanel === CFG.PANELS.GARAGE;
       const showPlayers = isMenu && state.activePanel === CFG.PANELS.PLAYERS;
       const showHelp = isMenu && state.activePanel === CFG.PANELS.HOW_TO_PLAY;
       const showProgress = isMenu && state.activePanel === CFG.PANELS.PROGRESS;
 
       dom.menuOverlay.classList.toggle('hidden', !showMainMenu);
+      dom.garageOverlay.classList.toggle('hidden', !showGarage);
       dom.playerOverlay.classList.toggle('hidden', !showPlayers);
       dom.howToPlayOverlay.classList.toggle('hidden', !showHelp);
       dom.progressOverlay.classList.toggle('hidden', !showProgress);
@@ -425,6 +530,9 @@
       dom.btnHudPilot.disabled = !isMenu;
 
       updateProgressUI();
+      if (showGarage) {
+        renderGarageGrid();
+      }
       if (showPlayers) {
         renderProfileList();
       }
@@ -620,8 +728,17 @@
 
       if (state.mode === CFG.STATES.PLAYING) {
         const ctrl = input.getState();
+        const vehStats = state.vehicle && state.vehicle.stats ? state.vehicle.stats : {};
+        const vehMaxSpeed = vehStats.maxSpeed || vCfg.MAX_SPEED;
+        const vehAccel = vehStats.accelRate || vCfg.ACCEL_RATE;
+        const vehBrake = vehStats.brakeRate || vCfg.BRAKE_RATE;
+        const vehSteerAccel = vehStats.steerAccel || vCfg.STEER_ACCEL;
+        const vehSteerDamp = vehStats.steerDamping || vCfg.STEER_DAMPING;
+        const vehMaxSteerV = vehStats.maxSteerVel || vCfg.MAX_STEER_VEL;
+        const vehMaxBank = vehStats.maxBankAngle || vCfg.MAX_BANK_ANGLE;
+
         const roadBounds = renderer.getRoadBounds();
-        const metrics = renderer.getVehicleMetrics();
+        const metrics = renderer.getVehicleMetrics(state.vehicle);
         const craftX = metrics.centerX + craft.normX * metrics.usableHalfW;
         const craftY = metrics.y;
 
@@ -633,12 +750,12 @@
         craft.braking = ctrl.brake > 0;
 
         // 1. Smooth longitudinal acceleration, braking, coast drag & wind speed force
-        const effectiveMaxSpeed = Math.max(260, vCfg.MAX_SPEED + windFx.maxSpeedBonus);
+        const effectiveMaxSpeed = Math.max(260, vehMaxSpeed + windFx.maxSpeedBonus);
         if (ctrl.brake > 0) {
-          craft.speed -= vCfg.BRAKE_RATE * dt;
+          craft.speed -= vehBrake * dt;
         } else if (ctrl.throttle > 0) {
           if (craft.speed < effectiveMaxSpeed) {
-            craft.speed = Math.min(effectiveMaxSpeed, craft.speed + vCfg.ACCEL_RATE * dt);
+            craft.speed = Math.min(effectiveMaxSpeed, craft.speed + vehAccel * dt);
           }
         } else {
           if (craft.speed > 0) {
@@ -663,12 +780,12 @@
         }
 
         // 2. Smooth free lateral steering (zero lane snapping) + crosswind drift
-        const speedNorm = Math.min(1, craft.speed / vCfg.MAX_SPEED);
+        const speedNorm = Math.min(1, craft.speed / vehMaxSpeed);
         const steerScale = 0.58 + 0.42 * speedNorm;
         if (ctrl.steer !== 0) {
-          craft.steerVel += ctrl.steer * vCfg.STEER_ACCEL * steerScale * dt;
+          craft.steerVel += ctrl.steer * vehSteerAccel * steerScale * dt;
         } else {
-          const damp = Math.exp(-vCfg.STEER_DAMPING * dt);
+          const damp = Math.exp(-vehSteerDamp * dt);
           craft.steerVel *= damp;
           if (Math.abs(craft.steerVel) < 0.004) craft.steerVel = 0;
         }
@@ -678,7 +795,7 @@
           craft.steerVel += windFx.lateralForce * dt;
         }
 
-        const maxSteerV = vCfg.MAX_STEER_VEL * steerScale;
+        const maxSteerV = vehMaxSteerV * steerScale;
         if (craft.steerVel > maxSteerV) craft.steerVel = maxSteerV;
         if (craft.steerVel < -maxSteerV) craft.steerVel = -maxSteerV;
 
@@ -707,8 +824,8 @@
         }
 
         const targetBank = Math.max(
-          -vCfg.MAX_BANK_ANGLE,
-          Math.min(vCfg.MAX_BANK_ANGLE, craft.steerVel * 0.16)
+          -vehMaxBank,
+          Math.min(vehMaxBank, craft.steerVel * 0.16)
         );
         craft.bank += (targetBank - craft.bank) * Math.min(1, dt * 12);
 
@@ -795,6 +912,9 @@
 
     // Main Menu buttons
     dom.btnStart.addEventListener('click', startGame);
+    dom.btnGarage.addEventListener('click', function () {
+      openPanel(CFG.PANELS.GARAGE);
+    });
     dom.btnHowToPlay.addEventListener('click', function () {
       openPanel(CFG.PANELS.HOW_TO_PLAY);
     });
@@ -808,6 +928,13 @@
       if (state.mode === CFG.STATES.MENU) {
         openPanel(CFG.PANELS.PLAYERS);
       }
+    });
+
+    // Vehicle Garage modal
+    dom.btnCloseGarage.addEventListener('click', closePanel);
+    dom.btnPlayFromGarage.addEventListener('click', startGame);
+    dom.garageOverlay.addEventListener('click', function (event) {
+      if (event.target === dom.garageOverlay) closePanel();
     });
 
     // Player Registration & Switching modal
@@ -899,7 +1026,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 1 Phase 06 Wind Zone Mechanics initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 1 Phase 07 Vehicle Garage initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {
