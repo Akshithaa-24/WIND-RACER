@@ -594,7 +594,22 @@
         ctx.ellipse(3, 5, w * 0.48, h * 0.46, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        if (obs.kind === 'buoy' || obs.kind === 'cone' || obs.kind === 'pylon') {
+        if (obs.kind === 'manhole') {
+          // Open / recessed city manhole cover
+          ctx.fillStyle = obs.color;
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.min(w, h) * 0.46, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = obs.accent;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.min(w, h) * 0.28, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (obs.kind === 'buoy' || obs.kind === 'cone' || obs.kind === 'pylon') {
           // Circular hazard marker
           ctx.fillStyle = obs.color;
           ctx.strokeStyle = '#0f2942';

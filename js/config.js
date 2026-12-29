@@ -6,7 +6,7 @@
   WindRacer.CONFIG = {
     GAME_ID: 'G0061',
     GAME_TITLE: 'WIND RACER',
-    STAGE_LABEL: 'Stage 1 · Phase 10',
+    STAGE_LABEL: 'Stage 1 · Phase 11',
 
     // Reference logical baseline (rendering scales dynamically to any viewport)
     LOGICAL_WIDTH: 1280,
@@ -71,6 +71,14 @@
       BASE_GAP_MIN: 270,
       BASE_GAP_MAX: 410,
       LEVEL_CONFIG: {
+        urban_breeze: {
+          gapScale: 1.18,
+          types: [
+            { kind: 'cone', label: 'Traffic Cone', color: '#f97316', accent: '#ffffff', widthRatio: 0.36, height: 38 },
+            { kind: 'barricade', label: 'City Barricade', color: '#eab308', accent: '#1e293b', widthRatio: 0.58, height: 36 },
+            { kind: 'manhole', label: 'Manhole', color: '#334155', accent: '#94a3b8', widthRatio: 0.44, height: 42 }
+          ]
+        },
         coastal_breeze: {
           gapScale: 1.2,
           types: [
@@ -258,7 +266,8 @@
       MENU: 'MENU',
       COUNTDOWN: 'COUNTDOWN',
       PLAYING: 'PLAYING',
-      PAUSED: 'PAUSED'
+      PAUSED: 'PAUSED',
+      RESULTS: 'RESULTS'
     },
 
     COUNTDOWN_SECONDS: 3,

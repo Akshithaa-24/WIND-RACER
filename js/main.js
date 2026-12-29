@@ -57,6 +57,9 @@
       obstacles: [],
       collectibles: [],
       hull: CFG.OBSTACLES.MAX_HULL,
+      collisions: 0,
+      raceTimeLeft: 0,
+      missionPassed: false,
       coins: 0,
       score: 0,
       powerUps: {
@@ -128,6 +131,7 @@
       howToPlayOverlay: document.getElementById('howToPlayOverlay'),
       progressOverlay: document.getElementById('progressOverlay'),
       countdownOverlay: document.getElementById('countdownOverlay'),
+      resultsOverlay: document.getElementById('resultsOverlay'),
       pauseOverlay: document.getElementById('pauseOverlay'),
       hudBottom: document.getElementById('hudBottom'),
       hudPilot: document.getElementById('hudPilot'),
@@ -135,6 +139,7 @@
       hudState: document.getElementById('hudState'),
       hudFps: document.getElementById('hudFps'),
       powerupBar: document.getElementById('powerupBar'),
+      hitsTag: document.getElementById('hitsTag'),
       coinTag: document.getElementById('coinTag'),
       scoreTag: document.getElementById('scoreTag'),
       hullTag: document.getElementById('hullTag'),
@@ -191,6 +196,17 @@
       btnCloseProgress: document.getElementById('btnCloseProgress'),
       btnPlayFromProgress: document.getElementById('btnPlayFromProgress'),
       btnResetProgress: document.getElementById('btnResetProgress'),
+
+      // Results modal
+      resultsEyebrow: document.getElementById('resultsEyebrow'),
+      resultsTitle: document.getElementById('resultsTitle'),
+      resultsSubtitle: document.getElementById('resultsSubtitle'),
+      resCollisions: document.getElementById('resCollisions'),
+      resScore: document.getElementById('resScore'),
+      resCoins: document.getElementById('resCoins'),
+      resTime: document.getElementById('resTime'),
+      btnRetryLevel: document.getElementById('btnRetryLevel'),
+      btnResultsMenu: document.getElementById('btnResultsMenu'),
 
       // Pause modal
       btnResume: document.getElementById('btnResume'),
@@ -619,6 +635,12 @@
     }
 
     function updateHullTag() {
+      if (dom.hitsTag && state.level && state.level.maxCollisions !== undefined) {
+        dom.hitsTag.classList.remove('hidden');
+        dom.hitsTag.textContent = 'HITS: ' + state.collisions + '/' + state.level.maxCollisions;
+      } else if (dom.hitsTag) {
+        dom.hitsTag.classList.add('hidden');
+      }
       if (!dom.hullTag) return;
       const maxH = CFG.OBSTACLES.MAX_HULL;
       dom.hullTag.textContent = 'HULL: ' + state.hull + '/' + maxH;
@@ -657,6 +679,13 @@
     }
 
     function updateRuntimeTag() {
+      if (state.level && state.level.durationSeconds) {
+        dom.runtimeTag.textContent =
+          (state.mode === CFG.STATES.PAUSED ? 'PAUSED · ' : 'TIME: ') +
+          Math.max(0, state.raceTimeLeft).toFixed(1) +
+          's';
+        return;
+      }
       dom.runtimeTag.textContent =
         'LOOP: ' +
         (state.mode === CFG.STATES.PAUSED ? 'PAUSED' : 'ACTIVE') +
@@ -671,6 +700,7 @@
       const isCountdown = state.mode === CFG.STATES.COUNTDOWN;
       const isPlaying = state.mode === CFG.STATES.PLAYING;
       const isPaused = state.mode === CFG.STATES.PAUSED;
+      const isResults = state.mode === CFG.STATES.RESULTS;
       const showMainMenu = isMenu && state.activePanel === CFG.PANELS.NONE;
       const showLevels = isMenu && state.activePanel === CFG.PANELS.LEVELS;
       const showGarage = isMenu && state.activePanel === CFG.PANELS.GARAGE;
@@ -685,8 +715,9 @@
       dom.howToPlayOverlay.classList.toggle('hidden', !showHelp);
       dom.progressOverlay.classList.toggle('hidden', !showProgress);
       dom.countdownOverlay.classList.toggle('hidden', !isCountdown);
+      dom.resultsOverlay.classList.toggle('hidden', !isResults);
       dom.pauseOverlay.classList.toggle('hidden', !isPaused);
-      dom.hudBottom.classList.toggle('hidden', isMenu);
+      dom.hudBottom.classList.toggle('hidden', isMenu || isResults);
 
       if (dom.btnBackToLevels) {
         dom.btnBackToLevels.classList.toggle('hidden', !state.cameFromLevels);
@@ -698,8 +729,12 @@
           ? 'COUNTDOWN'
           : isPlaying
             ? 'ACTIVE'
-            : 'PAUSED';
-      dom.btnPause.disabled = isMenu || isCountdown;
+            : isResults
+              ? state.missionPassed
+                ? 'COMPLETE'
+                : 'FAILED'
+              : 'PAUSED';
+      dom.btnPause.disabled = isMenu || isCountdown || isResults;
       dom.btnPause.textContent = isPaused ? 'RESUME' : 'PAUSE';
       dom.btnHudPilot.disabled = !isMenu;
 
@@ -766,6 +801,9 @@
       collectibleManager.reset(renderer.viewHeight);
       state.collectibles = collectibleManager.getItems();
       state.hull = CFG.OBSTACLES.MAX_HULL;
+      state.collisions = 0;
+      state.raceTimeLeft = state.level && state.level.durationSeconds ? state.level.durationSeconds : 0;
+      state.missionPassed = false;
       state.coins = 0;
       state.score = 0;
       state.powerUps = { nitro: 0, shield: 0, magnet: 0, doubleScore: 0 };
@@ -916,6 +954,28 @@
       syncUI();
     }
 
+    function finishLevel(passed, reason) {
+      state.missionPassed = passed;
+      commitActiveSession();
+      if (dom.resultsEyebrow && state.level) {
+        dom.resultsEyebrow.textContent = 'LEVEL ' + state.level.number + ' · ' + state.level.name;
+      }
+      if (dom.resultsTitle) {
+        dom.resultsTitle.textContent = passed ? 'LEVEL COMPLETE!' : 'MISSION FAILED';
+      }
+      if (dom.resultsSubtitle) {
+        dom.resultsSubtitle.textContent = reason;
+      }
+      if (dom.resCollisions) {
+        const maxC = state.level && state.level.maxCollisions !== undefined ? state.level.maxCollisions : 2;
+        dom.resCollisions.textContent = state.collisions + ' / ' + maxC;
+      }
+      if (dom.resScore) dom.resScore.textContent = String(Math.floor(state.score));
+      if (dom.resCoins) dom.resCoins.textContent = String(state.coins);
+      if (dom.resTime) dom.resTime.textContent = formatElapsed(state.runTime);
+      setMode(CFG.STATES.RESULTS);
+    }
+
     function returnToMainMenu() {
       resetGame();
     }
@@ -1008,7 +1068,13 @@
 
         // 1. Smooth longitudinal acceleration, braking, coast drag, wind & Nitro boost
         const nitroBonus = state.powerUps.nitro > 0 ? CFG.COLLECTIBLES.NITRO_SPEED_BONUS : 0;
-        const effectiveMaxSpeed = Math.max(260, vehMaxSpeed + windFx.maxSpeedBonus + nitroBonus);
+        const levelCap =
+          state.level && state.level.maxSpeedKmh
+            ? state.level.maxSpeedKmh / vCfg.SPEED_TO_KMH
+            : vehMaxSpeed;
+        const baseCap = Math.min(vehMaxSpeed, levelCap);
+        const windScale = state.level && state.level.windScale !== undefined ? state.level.windScale : 1;
+        const effectiveMaxSpeed = Math.max(260, baseCap + windFx.maxSpeedBonus * windScale + nitroBonus);
         if (ctrl.brake > 0) {
           craft.speed -= vehBrake * dt;
         } else if (ctrl.throttle > 0 || state.powerUps.nitro > 0) {
@@ -1022,9 +1088,9 @@
           }
         }
 
-        // Apply active wind zone push / resistance smoothly
+        // Apply active wind zone push / resistance smoothly (scaled by level windScale)
         if (windFx.speedAccel !== 0) {
-          craft.speed += windFx.speedAccel * dt;
+          craft.speed += windFx.speedAccel * windScale * dt;
         }
 
         // Clamp lower bound strictly to 0; decay smoothly above effectiveMaxSpeed (no runaway!)
@@ -1051,7 +1117,7 @@
 
         // Crosswind sideways gust push (player can smoothly counter-steer against it!)
         if (windFx.lateralForce !== 0) {
-          craft.steerVel += windFx.lateralForce * dt;
+          craft.steerVel += windFx.lateralForce * windScale * dt;
         }
 
         const maxSteerV = vehMaxSteerV * steerScale;
@@ -1152,7 +1218,28 @@
               craft.speed * CFG.OBSTACLES.SPEED_PENALTY_FACTOR
             );
             state.hull = Math.max(0, state.hull - 1);
+            state.collisions += 1;
             updateHullTag();
+            if (
+              state.level &&
+              state.level.maxCollisions !== undefined &&
+              state.collisions > state.level.maxCollisions
+            ) {
+              finishLevel(
+                false,
+                'Exceeded maximum ' + state.level.maxCollisions + ' collisions allowed.'
+              );
+              return;
+            }
+          }
+        }
+
+        // Timed level completion check (e.g. Urban Breeze 60s race)
+        if (state.level && state.level.durationSeconds) {
+          state.raceTimeLeft = Math.max(0, state.raceTimeLeft - dt);
+          if (state.raceTimeLeft <= 0) {
+            finishLevel(true, 'Finished the 60s race within the collision limit!');
+            return;
           }
         }
       } else {
@@ -1305,6 +1392,10 @@
       if (event.target === dom.progressOverlay) closePanel();
     });
 
+    // Results modal
+    dom.btnRetryLevel.addEventListener('click', launchActivePlayer);
+    dom.btnResultsMenu.addEventListener('click', returnToMainMenu);
+
     // Gameplay / Pause HUD
     dom.btnPause.addEventListener('click', togglePause);
     dom.btnResume.addEventListener('click', startGame);
@@ -1368,7 +1459,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 1 Phase 10 Coins & Power-Ups initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 1 Phase 11 Urban Breeze Level initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

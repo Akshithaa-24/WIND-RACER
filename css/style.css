@@ -1001,6 +1001,7 @@ kbd {
 .powerup-pill.magnet { background: rgba(139, 92, 246, 0.92); }
 .powerup-pill.doubleScore { background: rgba(236, 72, 153, 0.92); }
 
+.hits-tag,
 .coin-tag,
 .score-tag,
 .hull-tag,

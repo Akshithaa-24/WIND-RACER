@@ -8,13 +8,17 @@
    */
   const LEVELS = [
     {
-      id: 'coastal_breeze',
+      id: 'urban_breeze',
       number: '01',
-      name: 'COASTAL BREEZE',
-      environment: 'Sunlit Seaside Highway',
+      name: 'URBAN BREEZE',
+      environment: 'City Boulevard (Cones, Barricades & Manholes)',
       difficulty: 'EASY',
-      mission: 'Cruise 600 m and ride your first emerald Tailwind boost.',
+      mission: 'Finish the 60s city race (160 km/h max) with ≤ 2 collisions.',
       unlocked: true,
+      durationSeconds: 60,
+      maxSpeedKmh: 160,
+      maxCollisions: 2,
+      windScale: 0.55,
       accent: '#0ea5e9',
       badgeBg: 'rgba(224, 242, 254, 0.95)',
       badgeColor: '#0369a1'
@@ -70,7 +74,7 @@
   ];
 
   WindRacer.LEVELS = LEVELS;
-  WindRacer.DEFAULT_LEVEL_ID = 'coastal_breeze';
+  WindRacer.DEFAULT_LEVEL_ID = 'urban_breeze';
 
   WindRacer.getLevelById = function (id) {
     for (let i = 0; i < LEVELS.length; i += 1) {

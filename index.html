@@ -71,7 +71,7 @@
             </svg>
           </div>
 
-          <p class="eyebrow">G0061 · STAGE 1 · PHASE 10</p>
+          <p class="eyebrow">G0061 · STAGE 1 · PHASE 11</p>
           <h1 class="main-title">WIND <span>RACER</span></h1>
           <p class="subtitle">
             Ride the bright alpine tailwinds. Register your pilot profile, track your flights, and soar.
@@ -315,6 +315,37 @@
         </div>
       </section>
 
+      <!-- Level Complete / Mission Failed Overlay -->
+      <section class="overlay hidden" id="resultsOverlay" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+        <div class="menu-card compact">
+          <p class="eyebrow" id="resultsEyebrow">LEVEL 01 · URBAN BREEZE</p>
+          <h2 id="resultsTitle">LEVEL <span>COMPLETE!</span></h2>
+          <p class="subtitle compact-sub" id="resultsSubtitle">Mission accomplished with clean driving.</p>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">COLLISIONS</span>
+              <span class="stat-value" id="resCollisions">0 / 2</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">SCORE</span>
+              <span class="stat-value" id="resScore">0</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">COINS</span>
+              <span class="stat-value" id="resCoins">0</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">TIME</span>
+              <span class="stat-value" id="resTime">00:00.0</span>
+            </div>
+          </div>
+          <div class="actions vertical-actions">
+            <button type="button" class="btn-primary btn-menu" id="btnRetryLevel">RETRY LEVEL</button>
+            <button type="button" class="btn-secondary btn-menu" id="btnResultsMenu">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Pause Overlay -->
       <section class="overlay hidden" id="pauseOverlay" aria-label="Pause menu">
         <div class="menu-card compact">
@@ -341,6 +372,7 @@
           <span><kbd>R</kbd> Reset</span>
         </div>
         <div class="hud-bottom-right">
+          <div class="hits-tag hidden" id="hitsTag">HITS: 0/2</div>
           <div class="coin-tag" id="coinTag">COINS: 0</div>
           <div class="score-tag" id="scoreTag">SCORE: 0</div>
           <div class="hull-tag" id="hullTag">HULL: 3/3</div>

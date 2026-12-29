@@ -1,6 +1,6 @@
 # G0061 — Wind Racer
 
-**Stage 1: Project Foundation · Phases 01–10**
+**Stage 1: Project Foundation · Phases 01–11**
 
 Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime theme, responsive high-DPI HTML5 Canvas with a wide **80% canvas-width scrolling racing road**, smooth **free-steering vehicle physics (`WASD` & Arrow keys)** with curb collision boundaries, **Tailwind / Headwind / Crosswind zones**, a **5-level Selection flow** (all unlocked with Environment, Difficulty, and Mission), a **6-vehicle Garage**, **Start Race Countdown (`3 → 2 → 1 → GO!`)**, fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration (`localStorage`), and per-player progress tracking.
 
@@ -38,6 +38,9 @@ Open `http://localhost:8080` in your browser.
 Open `index.html` directly in any modern browser. (Scripts use the global `window.WindRacer` namespace so it works over both `http://` and `file://`.)
 
 ## Features
+- **Level 1: Urban Breeze (Phase 11)**:
+  - City boulevard track with **Traffic Cones**, **City Barricades**, and **Manholes**.
+  - Gentle wind zones (`0.55×` scale), `160 km/h` maximum speed cap, `60 s` race timer, and a **maximum 2-collision mission** (`HITS: 0/2`) with Level Complete / Mission Failed results.
 - **Coins & Power-Ups (Phase 10)**:
   - Collectible **Coins** (`+10` score, `+20` with 2X Score) and 5 Power-Ups: **Nitro** (`+240` speed boost), **Shield** (absorbs obstacle hits), **Magnet** (pulls nearby coins), **Repair** (`+1` Hull), and **Double Score** (`2X` coin & distance points).
   - Live active power-up countdown timers in the top-right HUD and single-collection protection to prevent duplicate rewards.
