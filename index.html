@@ -19,6 +19,16 @@
         </div>
 
         <div class="hud-metrics">
+          <button
+            type="button"
+            class="metric-chip pilot-chip"
+            id="btnHudPilot"
+            title="Switch or register pilot"
+            aria-label="Active pilot profile"
+          >
+            <span class="metric-label">PILOT</span>
+            <span class="metric-value pilot-name-hud" id="hudPilot">NONE</span>
+          </button>
           <div class="metric-chip">
             <span class="metric-label">STATE</span>
             <span class="metric-value" id="hudState">READY</span>
@@ -61,10 +71,10 @@
             </svg>
           </div>
 
-          <p class="eyebrow">G0061 · STAGE 1 · PHASE 02</p>
+          <p class="eyebrow">G0061 · STAGE 1 · PHASE 03</p>
           <h1 class="main-title">WIND <span>RACER</span></h1>
           <p class="subtitle">
-            Ride the bright alpine tailwinds. Check your flight guide or pilot log, then launch when ready.
+            Ride the bright alpine tailwinds. Register your pilot profile, track your flights, and soar.
           </p>
 
           <nav class="menu-actions" aria-label="Main menu options">
@@ -83,8 +93,9 @@
           </nav>
 
           <div class="menu-footer-strip">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span id="menuRankSummary">Pilot Rank: Rookie Pilot</span>
+            <span class="status-dot" id="menuStatusDot" aria-hidden="true"></span>
+            <span id="menuRankSummary">No pilot registered yet</span>
+            <button type="button" class="link-btn" id="btnPlayers">REGISTER</button>
           </div>
 
           <div class="controls-hint">
@@ -96,35 +107,74 @@
         </div>
       </section>
 
+      <!-- Player Registration & Profile Switching Modal -->
+      <section class="overlay hidden" id="playerOverlay" role="dialog" aria-modal="true" aria-labelledby="playerModalTitle">
+        <div class="modal-card">
+          <p class="eyebrow">PILOT REGISTRY</p>
+          <h2 id="playerModalTitle">PLAYER <span>PROFILES</span></h2>
+          <p class="modal-lead" id="playerModalLead">
+            Register a new pilot or switch to a returning profile. All stats are saved locally in your browser.
+          </p>
+
+          <form class="register-form" id="registerForm" novalidate>
+            <label class="sr-only" for="playerNameInput">Pilot Name</label>
+            <input
+              type="text"
+              id="playerNameInput"
+              class="text-input"
+              maxlength="20"
+              placeholder="Enter pilot name (2–20 chars)..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="submit" class="btn-primary btn-register" id="btnRegisterSubmit">
+              REGISTER PILOT
+            </button>
+          </form>
+          <p class="form-error hidden" id="playerError" role="alert" aria-live="polite"></p>
+          <p class="form-success hidden" id="playerNotice" role="status" aria-live="polite"></p>
+
+          <div class="profiles-header">
+            <h3 class="section-subtitle">SAVED PILOTS (<span id="profileCount">0</span>)</h3>
+          </div>
+          <div class="profile-list" id="profileList" aria-label="Saved pilot profiles"></div>
+
+          <div class="modal-actions space-between">
+            <button type="button" class="btn-secondary" id="btnClosePlayers">BACK TO MENU</button>
+            <button type="button" class="btn-primary hidden" id="btnPlayFromPlayers">START GAME</button>
+          </div>
+        </div>
+      </section>
+
       <!-- How to Play Modal -->
       <section class="overlay hidden" id="howToPlayOverlay" role="dialog" aria-modal="true" aria-labelledby="howToPlayTitle">
         <div class="modal-card">
           <p class="eyebrow">FLIGHT BRIEFING</p>
           <h2 id="howToPlayTitle">HOW TO <span>PLAY</span></h2>
           <p class="modal-lead">
-            Master the wind-tunnel loop and prepare your glider for upcoming racing stages.
+            Register your pilot profile, master the wind-tunnel loop, and prepare your glider for upcoming racing stages.
           </p>
 
           <div class="info-grid">
             <div class="info-item">
               <span class="info-badge">01</span>
               <div>
-                <h3>Launch the Wind Tunnel</h3>
-                <p>Click <strong>START GAME</strong> or press <kbd>Enter</kbd> / <kbd>Space</kbd> to engage high-speed airflow and begin logging flight time and distance.</p>
+                <h3>Register or Switch Pilot</h3>
+                <p>Create your own pilot name or pick a returning profile. Each player has separate flight stats, rank, and milestones.</p>
               </div>
             </div>
             <div class="info-item">
               <span class="info-badge">02</span>
               <div>
-                <h3>Control &amp; Inspect Loop</h3>
-                <p>Toggle live Canvas diagnostics with <kbd>D</kbd> to monitor FPS, wind speed, and frame count at any moment.</p>
+                <h3>Launch the Wind Tunnel</h3>
+                <p>Click <strong>START GAME</strong> or press <kbd>Enter</kbd> / <kbd>Space</kbd> to engage high-speed airflow and log flight time and distance.</p>
               </div>
             </div>
             <div class="info-item">
               <span class="info-badge">03</span>
               <div>
-                <h3>Pause, Reset &amp; Track Progress</h3>
-                <p>Pause anytime with <kbd>P</kbd> or <kbd>Esc</kbd>. Each session automatically saves your flight time, distance, and pilot rank.</p>
+                <h3>Pause, Reset &amp; Telemetry</h3>
+                <p>Toggle live Canvas diagnostics with <kbd>D</kbd> and pause anytime with <kbd>P</kbd> or <kbd>Esc</kbd>. Sessions save automatically on pause/reset.</p>
               </div>
             </div>
           </div>
@@ -146,8 +196,13 @@
       <!-- Player Progress Modal -->
       <section class="overlay hidden" id="progressOverlay" role="dialog" aria-modal="true" aria-labelledby="progressTitle">
         <div class="modal-card">
-          <p class="eyebrow">PILOT LOGBOOK</p>
-          <h2 id="progressTitle">PLAYER <span>PROGRESS</span></h2>
+          <div class="modal-header-row">
+            <div>
+              <p class="eyebrow" id="progPilotEyebrow">PILOT LOGBOOK</p>
+              <h2 id="progressTitle">PLAYER <span>PROGRESS</span></h2>
+            </div>
+            <button type="button" class="link-pill-btn" id="btnSwitchFromProgress">SWITCH PILOT</button>
+          </div>
 
           <div class="rank-panel">
             <div class="rank-header">
@@ -203,7 +258,7 @@
         <div class="menu-card compact">
           <p class="eyebrow">SIMULATION PAUSED</p>
           <h2>HOLDING <span>AIRSPEED</span></h2>
-          <p class="subtitle compact-sub">Your flight time is saved when resetting or returning to menu.</p>
+          <p class="subtitle compact-sub">Progress saves automatically to the active pilot profile.</p>
           <div class="actions vertical-actions">
             <button type="button" class="btn-primary btn-menu" id="btnResume">RESUME</button>
             <button type="button" class="btn-secondary btn-menu" id="btnMainMenu">MAIN MENU</button>

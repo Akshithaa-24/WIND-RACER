@@ -21,31 +21,9 @@
     };
   }
 
-  function safeRead() {
-    try {
-      if (!global.localStorage) return null;
-      const raw = global.localStorage.getItem(CFG.STORAGE_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' ? parsed : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function safeWrite(data) {
-    try {
-      if (!global.localStorage) return false;
-      global.localStorage.setItem(CFG.STORAGE_KEY, JSON.stringify(data));
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function mergeWithDefaults(raw) {
+  function mergeProgress(raw) {
     const base = createDefaultProgress();
-    if (!raw) return base;
+    if (!raw || typeof raw !== 'object') return base;
     base.runs = Math.max(0, Number(raw.runs) || 0);
     base.bestRunTime = Math.max(0, Number(raw.bestRunTime) || 0);
     base.totalFlightTime = Math.max(0, Number(raw.totalFlightTime) || 0);
@@ -61,53 +39,286 @@
     return base;
   }
 
-  class ProgressStore {
+  function safeReadJson(key) {
+    try {
+      if (!global.localStorage) return null;
+      const raw = global.localStorage.getItem(key);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function safeWriteJson(key, value) {
+    try {
+      if (!global.localStorage) return false;
+      global.localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function safeRemove(key) {
+    try {
+      if (global.localStorage) global.localStorage.removeItem(key);
+    } catch (_) {
+      // Ignore storage access errors in restricted modes
+    }
+  }
+
+  function normalizeName(input) {
+    return String(input || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function generateId() {
+    return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function hasMeaningfulProgress(progress) {
+    if (!progress) return false;
+    return (
+      progress.runs > 0 ||
+      progress.bestRunTime > 0 ||
+      progress.totalFlightTime > 0 ||
+      progress.totalDistance > 0 ||
+      Boolean(progress.achievements && progress.achievements.telemetryCheck)
+    );
+  }
+
+  function sanitizeProfile(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const name = normalizeName(raw.name);
+    if (!name) return null;
+    const now = Date.now();
+    return {
+      id: typeof raw.id === 'string' && raw.id ? raw.id : generateId(),
+      name: name.slice(0, CFG.PLAYER_NAME_MAX),
+      createdAt: Number(raw.createdAt) || now,
+      lastPlayedAt: Number(raw.lastPlayedAt) || Number(raw.createdAt) || now,
+      progress: mergeProgress(raw.progress)
+    };
+  }
+
+  /**
+   * Multi-profile localStorage store supporting player registration,
+   * returning-player recall, instant profile switching, deletion,
+   * and per-player progress/rank/milestone tracking.
+   */
+  class ProfileStore {
     constructor() {
-      this.data = mergeWithDefaults(safeRead());
+      this.state = {
+        activePlayerId: null,
+        profiles: []
+      };
+      this.legacyProgress = null;
+      this._load();
+    }
+
+    _load() {
+      const raw = safeReadJson(CFG.PROFILES_STORAGE_KEY);
+      if (raw && Array.isArray(raw.profiles)) {
+        const seenIds = new Set();
+        const profiles = [];
+        for (let i = 0; i < raw.profiles.length; i += 1) {
+          const p = sanitizeProfile(raw.profiles[i]);
+          if (p && !seenIds.has(p.id)) {
+            seenIds.add(p.id);
+            profiles.push(p);
+          }
+        }
+        this.state.profiles = profiles;
+        const activeExists = profiles.some(function (p) {
+          return p.id === raw.activePlayerId;
+        });
+        this.state.activePlayerId = activeExists
+          ? raw.activePlayerId
+          : profiles.length > 0
+            ? profiles[0].id
+            : null;
+      }
+
+      // Preserve any Phase 02 progress so it migrates cleanly to the first registered player
+      if (this.state.profiles.length === 0) {
+        const legacy = safeReadJson(CFG.STORAGE_KEY);
+        if (legacy) {
+          const merged = mergeProgress(legacy);
+          if (hasMeaningfulProgress(merged)) {
+            this.legacyProgress = merged;
+          }
+        }
+      }
+    }
+
+    _save() {
+      return safeWriteJson(CFG.PROFILES_STORAGE_KEY, this.state);
+    }
+
+    getAllPlayers() {
+      return this.state.profiles.slice().sort(function (a, b) {
+        return (b.lastPlayedAt || 0) - (a.lastPlayedAt || 0);
+      });
+    }
+
+    getActivePlayer() {
+      if (!this.state.activePlayerId) return null;
+      for (let i = 0; i < this.state.profiles.length; i += 1) {
+        if (this.state.profiles[i].id === this.state.activePlayerId) {
+          return this.state.profiles[i];
+        }
+      }
+      return null;
+    }
+
+    hasPlayers() {
+      return this.state.profiles.length > 0;
     }
 
     get() {
-      return this.data;
+      const active = this.getActivePlayer();
+      return active ? active.progress : createDefaultProgress();
+    }
+
+    registerPlayer(rawName) {
+      const name = normalizeName(rawName);
+      if (!name) {
+        return { ok: false, error: 'Please enter a pilot name to register.' };
+      }
+      if (name.length < CFG.PLAYER_NAME_MIN) {
+        return {
+          ok: false,
+          error: 'Pilot name must be at least ' + CFG.PLAYER_NAME_MIN + ' characters.'
+        };
+      }
+      if (name.length > CFG.PLAYER_NAME_MAX) {
+        return {
+          ok: false,
+          error: 'Pilot name must be ' + CFG.PLAYER_NAME_MAX + ' characters or fewer.'
+        };
+      }
+      if (!/^[A-Za-z0-9 _-]+$/.test(name)) {
+        return {
+          ok: false,
+          error: 'Use only letters, numbers, spaces, hyphens, or underscores.'
+        };
+      }
+
+      const lower = name.toLowerCase();
+      const duplicate = this.state.profiles.find(function (p) {
+        return p.name.toLowerCase() === lower;
+      });
+      if (duplicate) {
+        return {
+          ok: false,
+          reason: 'duplicate',
+          existing: duplicate,
+          error: '"' + duplicate.name + '" is already registered. Click Select below to switch.'
+        };
+      }
+
+      const now = Date.now();
+      const initialProgress = this.legacyProgress
+        ? mergeProgress(this.legacyProgress)
+        : createDefaultProgress();
+
+      const profile = {
+        id: generateId(),
+        name: name,
+        createdAt: now,
+        lastPlayedAt: now,
+        progress: initialProgress
+      };
+
+      this.state.profiles.push(profile);
+      this.state.activePlayerId = profile.id;
+
+      if (this.legacyProgress) {
+        this.legacyProgress = null;
+        safeRemove(CFG.STORAGE_KEY);
+      }
+
+      this._save();
+      return { ok: true, player: profile };
+    }
+
+    switchPlayer(playerId) {
+      const target = this.state.profiles.find(function (p) {
+        return p.id === playerId;
+      });
+      if (!target) return { ok: false, error: 'Selected pilot profile was not found.' };
+
+      target.lastPlayedAt = Date.now();
+      this.state.activePlayerId = target.id;
+      this._save();
+      return { ok: true, player: target };
+    }
+
+    deletePlayer(playerId) {
+      const idx = this.state.profiles.findIndex(function (p) {
+        return p.id === playerId;
+      });
+      if (idx === -1) return { ok: false };
+
+      this.state.profiles.splice(idx, 1);
+      if (this.state.activePlayerId === playerId) {
+        const sorted = this.getAllPlayers();
+        this.state.activePlayerId = sorted.length > 0 ? sorted[0].id : null;
+      }
+      this._save();
+      return { ok: true, activePlayer: this.getActivePlayer() };
     }
 
     recordLaunch() {
-      this.data.runs += 1;
-      this.data.achievements.firstLaunch = true;
-      safeWrite(this.data);
+      const active = this.getActivePlayer();
+      if (!active) return;
+      active.lastPlayedAt = Date.now();
+      active.progress.runs += 1;
+      active.progress.achievements.firstLaunch = true;
+      this._save();
     }
 
     recordTelemetryCheck() {
-      if (!this.data.achievements.telemetryCheck) {
-        this.data.achievements.telemetryCheck = true;
-        safeWrite(this.data);
+      const active = this.getActivePlayer();
+      if (!active) return;
+      if (!active.progress.achievements.telemetryCheck) {
+        active.progress.achievements.telemetryCheck = true;
+        this._save();
       }
     }
 
     commitSession(runTimeSeconds, distanceMeters) {
+      const active = this.getActivePlayer();
+      if (!active) return;
       const time = Math.max(0, Number(runTimeSeconds) || 0);
       const dist = Math.max(0, Number(distanceMeters) || 0);
       if (time <= 0 && dist <= 0) return;
 
-      this.data.totalFlightTime += time;
-      this.data.totalDistance += dist;
-      this.data.lastRunTime = time;
-      this.data.lastDistance = dist;
+      const prog = active.progress;
+      active.lastPlayedAt = Date.now();
+      prog.totalFlightTime += time;
+      prog.totalDistance += dist;
+      prog.lastRunTime = time;
+      prog.lastDistance = dist;
 
-      if (time > this.data.bestRunTime) {
-        this.data.bestRunTime = time;
+      if (time > prog.bestRunTime) {
+        prog.bestRunTime = time;
       }
-      if (time >= 30 || this.data.bestRunTime >= 30) {
-        this.data.achievements.steadyFlight = true;
+      if (time >= 30 || prog.bestRunTime >= 30) {
+        prog.achievements.steadyFlight = true;
       }
-      if (this.data.totalDistance >= 1000) {
-        this.data.achievements.distanceRunner = true;
+      if (prog.totalDistance >= 1000) {
+        prog.achievements.distanceRunner = true;
       }
 
-      safeWrite(this.data);
+      this._save();
     }
 
-    getRankInfo(bonusDistance) {
-      const total = this.data.totalDistance + Math.max(0, Number(bonusDistance) || 0);
+    getRankForDistance(distanceMeters) {
+      const total = Math.max(0, Number(distanceMeters) || 0);
       const ranks = CFG.RANKS;
       let currentIdx = 0;
 
@@ -137,12 +348,20 @@
       };
     }
 
+    getRankInfo(bonusDistance) {
+      const prog = this.get();
+      return this.getRankForDistance(prog.totalDistance + Math.max(0, Number(bonusDistance) || 0));
+    }
+
     reset() {
-      this.data = createDefaultProgress();
-      safeWrite(this.data);
-      return this.data;
+      const active = this.getActivePlayer();
+      if (!active) return createDefaultProgress();
+      active.progress = createDefaultProgress();
+      this._save();
+      return active.progress;
     }
   }
 
-  WindRacer.ProgressStore = ProgressStore;
+  WindRacer.ProfileStore = ProfileStore;
+  WindRacer.ProgressStore = ProfileStore;
 })(window);

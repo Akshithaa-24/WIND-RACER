@@ -6,7 +6,7 @@
   WindRacer.CONFIG = {
     GAME_ID: 'G0061',
     GAME_TITLE: 'WIND RACER',
-    STAGE_LABEL: 'Stage 1 · Phase 02',
+    STAGE_LABEL: 'Stage 1 · Phase 03',
 
     // Logical simulation coordinate space (rendered scaled cleanly to viewport)
     LOGICAL_WIDTH: 1280,
@@ -59,6 +59,9 @@
     ],
 
     STORAGE_KEY: 'windRacerProgress_v1',
+    PROFILES_STORAGE_KEY: 'windRacerProfiles_v2',
+    PLAYER_NAME_MIN: 2,
+    PLAYER_NAME_MAX: 20,
 
     STATES: {
       MENU: 'MENU',
@@ -69,7 +72,8 @@
     PANELS: {
       NONE: 'NONE',
       HOW_TO_PLAY: 'HOW_TO_PLAY',
-      PROGRESS: 'PROGRESS'
+      PROGRESS: 'PROGRESS',
+      PLAYERS: 'PLAYERS'
     }
   };
 })(window);
