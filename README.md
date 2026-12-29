@@ -1,6 +1,6 @@
 # G0061 — Wind Racer
 
-**Stage 1: Project Foundation · Phases 01–12**
+**Stage 1: Project Foundation · Phases 01–13**
 
 Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime theme, responsive high-DPI HTML5 Canvas with a wide **80% canvas-width scrolling racing road**, smooth **free-steering vehicle physics (`WASD` & Arrow keys)** with curb collision boundaries, **Tailwind / Headwind / Crosswind zones**, a **5-level Selection flow** (all unlocked with Environment, Difficulty, and Mission), a **6-vehicle Garage**, **Start Race Countdown (`3 → 2 → 1 → GO!`)**, fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration (`localStorage`), and per-player progress tracking.
 
@@ -38,6 +38,9 @@ Open `http://localhost:8080` in your browser.
 Open `index.html` directly in any modern browser. (Scripts use the global `window.WindRacer` namespace so it works over both `http://` and `file://`.)
 
 ## Features
+- **Level 3: Thunder Chase (Phase 13)**:
+  - Stormy highway track with **Storm Trucks**, **Storm Puddles**, and **Fallen Poles**.
+  - Changing wind directions (`1.45×` scale), `240 km/h` maximum speed cap, `90 s` race timer, and a **3-Nitro Activation Mission** (`NITRO: X/3`).
 - **Level 2: Desert Escape (Phase 12)**:
   - Desert canyon track with **Desert Boulders**, **Tumbleweeds**, and **Sand Patches**.
   - Stronger crosswinds (`1.35×` scale), `200 km/h` maximum speed cap, `75 s` race timer, and a **15-Coin Collection Mission** (`COINS: X/15`) with coins placed along open track lanes.

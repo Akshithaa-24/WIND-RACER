@@ -6,7 +6,7 @@
   WindRacer.CONFIG = {
     GAME_ID: 'G0061',
     GAME_TITLE: 'WIND RACER',
-    STAGE_LABEL: 'Stage 1 · Phase 12',
+    STAGE_LABEL: 'Stage 1 · Phase 13',
 
     // Reference logical baseline (rendering scales dynamically to any viewport)
     LOGICAL_WIDTH: 1280,
@@ -85,6 +85,14 @@
             { kind: 'boulder', label: 'Desert Boulder', color: '#92400e', accent: '#fde68a', widthRatio: 0.5, height: 46 },
             { kind: 'tumbleweed', label: 'Tumbleweed', color: '#b45309', accent: '#fef3c7', widthRatio: 0.42, height: 42 },
             { kind: 'sand_patch', label: 'Sand Patch', color: '#d97706', accent: '#fef08a', widthRatio: 0.64, height: 38 }
+          ]
+        },
+        thunder_chase: {
+          gapScale: 0.92,
+          types: [
+            { kind: 'truck', label: 'Storm Truck', color: '#475569', accent: '#f8fafc', widthRatio: 0.56, height: 64 },
+            { kind: 'puddle', label: 'Storm Puddle', color: '#0284c7', accent: '#bae6fd', widthRatio: 0.62, height: 40 },
+            { kind: 'fallen_pole', label: 'Fallen Pole', color: '#78350f', accent: '#facc15', widthRatio: 0.68, height: 24 }
           ]
         },
         coastal_breeze: {

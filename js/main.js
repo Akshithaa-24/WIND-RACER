@@ -58,6 +58,7 @@
       collectibles: [],
       hull: CFG.OBSTACLES.MAX_HULL,
       collisions: 0,
+      nitroActivations: 0,
       raceTimeLeft: 0,
       missionPassed: false,
       coins: 0,
@@ -638,7 +639,10 @@
     }
 
     function updateHullTag() {
-      if (dom.hitsTag && state.level && state.level.maxCollisions !== undefined) {
+      if (dom.hitsTag && state.level && state.level.targetNitro !== undefined) {
+        dom.hitsTag.classList.remove('hidden');
+        dom.hitsTag.textContent = 'NITRO: ' + state.nitroActivations + '/' + state.level.targetNitro;
+      } else if (dom.hitsTag && state.level && state.level.maxCollisions !== undefined) {
         dom.hitsTag.classList.remove('hidden');
         dom.hitsTag.textContent = 'HITS: ' + state.collisions + '/' + state.level.maxCollisions;
       } else if (dom.hitsTag) {
@@ -805,6 +809,7 @@
       state.collectibles = collectibleManager.getItems();
       state.hull = CFG.OBSTACLES.MAX_HULL;
       state.collisions = 0;
+      state.nitroActivations = 0;
       state.raceTimeLeft = state.level && state.level.durationSeconds ? state.level.durationSeconds : 0;
       state.missionPassed = false;
       state.coins = 0;
@@ -1202,6 +1207,9 @@
             state.hull = Math.min(CFG.OBSTACLES.MAX_HULL, state.hull + 1);
             updateHullTag();
           } else if (CFG.COLLECTIBLES.DURATIONS[item.kind]) {
+            if (item.kind === 'nitro') {
+              state.nitroActivations += 1;
+            }
             state.powerUps[item.kind] = CFG.COLLECTIBLES.DURATIONS[item.kind];
           }
         }
@@ -1240,11 +1248,19 @@
           }
         }
 
-        // Timed level completion check (e.g. Urban Breeze 60s, Desert Escape 75s)
+        // Timed level completion check (Urban Breeze 60s, Desert Escape 75s, Thunder Chase 90s)
         if (state.level && state.level.durationSeconds) {
           state.raceTimeLeft = Math.max(0, state.raceTimeLeft - dt);
           if (state.raceTimeLeft <= 0) {
-            if (state.level.targetCoins) {
+            if (state.level.targetNitro) {
+              const passed = state.nitroActivations >= state.level.targetNitro;
+              finishLevel(
+                passed,
+                passed
+                  ? 'Activated ' + state.nitroActivations + '/' + state.level.targetNitro + ' Nitro boosts!'
+                  : 'Activated ' + state.nitroActivations + '/' + state.level.targetNitro + ' Nitro boosts — needed ' + state.level.targetNitro + '.'
+              );
+            } else if (state.level.targetCoins) {
               const passed = state.coins >= state.level.targetCoins;
               finishLevel(
                 passed,
@@ -1475,7 +1491,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 1 Phase 12 Desert Escape Level initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 1 Phase 13 Thunder Chase Level initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

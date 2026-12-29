@@ -594,7 +594,42 @@
         ctx.ellipse(3, 5, w * 0.48, h * 0.46, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        if (obs.kind === 'tumbleweed') {
+        if (obs.kind === 'truck') {
+          // Top-down storm cargo truck
+          this._roundRect(ctx, -w * 0.44, -h * 0.46, w * 0.88, h * 0.92, 6);
+          ctx.fillStyle = obs.color;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#0f172a';
+          ctx.stroke();
+
+          // Cab windshield
+          ctx.fillStyle = '#0c4a6e';
+          ctx.fillRect(-w * 0.34, h * 0.18, w * 0.68, h * 0.18);
+          ctx.fillStyle = obs.accent;
+          ctx.fillRect(-w * 0.3, -h * 0.36, w * 0.6, h * 0.42);
+        } else if (obs.kind === 'puddle') {
+          // Reflective storm water puddle
+          ctx.fillStyle = 'rgba(2, 132, 199, 0.58)';
+          ctx.strokeStyle = '#bae6fd';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, w * 0.5, h * 0.44, 0.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (obs.kind === 'fallen_pole') {
+          // Downed utility pole with hazard stripes
+          this._roundRect(ctx, -w * 0.5, -h * 0.4, w, h * 0.8, 4);
+          ctx.fillStyle = obs.color;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#0f172a';
+          ctx.stroke();
+
+          ctx.fillStyle = obs.accent;
+          ctx.fillRect(-w * 0.36, -3, w * 0.22, 6);
+          ctx.fillRect(w * 0.14, -3, w * 0.22, 6);
+        } else if (obs.kind === 'tumbleweed') {
           // Spinning desert tumbleweed
           ctx.rotate(state.worldTime * 4.5 + obs.id);
           ctx.fillStyle = obs.color;

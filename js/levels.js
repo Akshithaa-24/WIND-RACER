@@ -40,16 +40,20 @@
       badgeColor: '#b45309'
     },
     {
-      id: 'desert_mirage',
+      id: 'thunder_chase',
       number: '03',
-      name: 'DESERT MIRAGE',
-      environment: 'Golden Canyon Straightaway',
+      name: 'THUNDER CHASE',
+      environment: 'Stormy Highway (Trucks, Puddles & Fallen Poles)',
       difficulty: 'HARD',
-      mission: 'Counter-steer strong canyon crosswinds without hitting curbs.',
+      mission: 'Activate 3 Nitro boosts in the 90s storm race (240 km/h max).',
       unlocked: true,
-      accent: '#f59e0b',
-      badgeBg: 'rgba(254, 243, 199, 0.95)',
-      badgeColor: '#b45309'
+      durationSeconds: 90,
+      maxSpeedKmh: 240,
+      targetNitro: 3,
+      windScale: 1.45,
+      accent: '#8b5cf6',
+      badgeBg: 'rgba(237, 233, 254, 0.95)',
+      badgeColor: '#6d28d9'
     },
     {
       id: 'storm_corridor',
