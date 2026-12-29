@@ -4,46 +4,39 @@
   const WindRacer = (global.WindRacer = global.WindRacer || {});
   const CFG = WindRacer.CONFIG;
 
-  function createClouds() {
-    const clouds = [];
-    for (let i = 0; i < CFG.WIND.CLOUD_COUNT; i += 1) {
-      const layer = i < 8 ? 0 : 1;
-      clouds.push({
-        layer: layer,
-        x: Math.random() * CFG.LOGICAL_WIDTH,
-        y: layer === 0 ? 70 + Math.random() * 270 : 270 + Math.random() * 290,
-        rx: layer === 0 ? 74 + Math.random() * 68 : 98 + Math.random() * 82,
-        ry: layer === 0 ? 22 + Math.random() * 18 : 29 + Math.random() * 22,
-        speedFactor: layer === 0 ? 0.14 + Math.random() * 0.08 : 0.28 + Math.random() * 0.14
+  function createCloudShadows() {
+    const items = [];
+    for (let i = 0; i < CFG.WIND.CLOUD_SHADOW_COUNT; i += 1) {
+      items.push({
+        nx: 0.1 + Math.random() * 0.8,
+        ny: Math.random(),
+        rx: 0.14 + Math.random() * 0.12,
+        ry: 0.08 + Math.random() * 0.06,
+        speedFactor: 0.18 + Math.random() * 0.12
       });
     }
-    return clouds;
+    return items;
   }
 
   function createStreaks() {
     const streaks = [];
     for (let i = 0; i < CFG.WIND.STREAK_COUNT; i += 1) {
       streaks.push({
-        x: Math.random() * CFG.LOGICAL_WIDTH,
-        y: Math.random() * CFG.LOGICAL_HEIGHT,
-        len: 44 + Math.random() * 98,
-        speedFactor: 0.7 + Math.random() * 1.15,
-        alpha: 0.16 + Math.random() * 0.34,
-        width: 1.2 + Math.random() * 1.8
+        nx: Math.random(),
+        ny: Math.random(),
+        len: 36 + Math.random() * 78,
+        speedFactor: 0.85 + Math.random() * 1.15,
+        alpha: 0.14 + Math.random() * 0.24,
+        width: 1.1 + Math.random() * 1.6
       });
     }
     return streaks;
   }
 
   function createInitialState() {
-    const startX = CFG.LOGICAL_WIDTH * 0.24;
-    const startY = CFG.LOGICAL_HEIGHT * 0.48;
     const trail = [];
     for (let i = 0; i < CFG.WIND.RIBBON_SEGMENTS; i += 1) {
-      trail.push({
-        x: startX - (CFG.WIND.RIBBON_SEGMENTS - i) * 14,
-        y: startY
-      });
+      trail.push({ normX: 0 });
     }
 
     return {
@@ -56,14 +49,11 @@
       scrollDistance: 0,
       windSpeed: CFG.WIND.IDLE_SPEED,
       showDebug: false,
-      clouds: createClouds(),
+      cloudShadows: createCloudShadows(),
       streaks: createStreaks(),
       craft: {
-        baseX: startX,
-        baseY: startY,
-        x: startX,
-        y: startY,
-        pitch: 0,
+        normX: 0,
+        bank: 0,
         trail: trail
       }
     };
@@ -555,42 +545,40 @@
 
       state.scrollDistance += state.windSpeed * dt;
 
-      for (let i = 0; i < state.clouds.length; i += 1) {
-        const c = state.clouds[i];
-        c.x -= state.windSpeed * c.speedFactor * dt;
-        if (c.x + c.rx * 1.4 < 0) {
-          c.x = CFG.LOGICAL_WIDTH + c.rx * 1.4;
+      // Soft passing cloud shadows (normalized coordinates stay accurate on resize)
+      for (let i = 0; i < state.cloudShadows.length; i += 1) {
+        const c = state.cloudShadows[i];
+        c.ny += (state.windSpeed * c.speedFactor * dt) / 960;
+        if (c.ny > 1.15) {
+          c.ny = -0.15;
+          c.nx = 0.08 + Math.random() * 0.84;
         }
       }
 
+      // Downward breeze streaks (normalized coordinates stay responsive on resize)
       for (let i = 0; i < state.streaks.length; i += 1) {
         const s = state.streaks[i];
-        s.x -= state.windSpeed * s.speedFactor * 2.15 * dt;
-        if (s.x + s.len * 1.8 < 0) {
-          s.x = CFG.LOGICAL_WIDTH + Math.random() * 140;
-          s.y = Math.random() * CFG.LOGICAL_HEIGHT;
+        s.ny += (state.windSpeed * s.speedFactor * 1.45 * dt) / 760;
+        if (s.ny > 1.1) {
+          s.ny = -0.12;
+          s.nx = Math.random();
         }
       }
 
-      const bobAmp = state.mode === CFG.STATES.PLAYING ? 18 : 11;
-      const bobFreq = state.mode === CFG.STATES.PLAYING ? 2.4 : 1.3;
-      const prevY = state.craft.y;
-      state.craft.x =
-        state.craft.baseX +
-        (state.mode === CFG.STATES.PLAYING ? 140 : 0) +
-        Math.sin(state.worldTime * 0.9) * 10;
-      state.craft.y = state.craft.baseY + Math.sin(state.worldTime * bobFreq) * bobAmp;
-      const dy = state.craft.y - prevY;
-      state.craft.pitch = Math.max(-0.22, Math.min(0.22, dy * 0.08));
+      // Gentle cruising sway inside the wide 80% road (normalized -1..1 so resize never clips!)
+      const swayAmp = state.mode === CFG.STATES.PLAYING ? 0.16 : 0.09;
+      const swayFreq = state.mode === CFG.STATES.PLAYING ? 1.15 : 0.65;
+      const prevX = state.craft.normX;
+      state.craft.normX = Math.sin(state.worldTime * swayFreq) * swayAmp;
+      const dx = state.craft.normX - prevX;
+      state.craft.bank = Math.max(-0.14, Math.min(0.14, dx * 18));
 
+      // Shift slipstream trail history down the road behind the craft
       const trail = state.craft.trail;
-      const stepBack = Math.max(8, state.windSpeed * dt * 1.8);
       for (let i = 0; i < trail.length - 1; i += 1) {
-        trail[i].x = trail[i + 1].x - stepBack;
-        trail[i].y = trail[i + 1].y;
+        trail[i].normX = trail[i + 1].normX;
       }
-      trail[trail.length - 1].x = state.craft.x;
-      trail[trail.length - 1].y = state.craft.y;
+      trail[trail.length - 1].normX = state.craft.normX;
     }
 
     const loop = new WindRacer.GameLoop({
@@ -714,7 +702,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 1 Phase 03 Player Registration initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 1 Phase 04 Racing Environment initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

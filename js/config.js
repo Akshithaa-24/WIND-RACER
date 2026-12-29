@@ -6,40 +6,72 @@
   WindRacer.CONFIG = {
     GAME_ID: 'G0061',
     GAME_TITLE: 'WIND RACER',
-    STAGE_LABEL: 'Stage 1 · Phase 03',
+    STAGE_LABEL: 'Stage 1 · Phase 04',
 
-    // Logical simulation coordinate space (rendered scaled cleanly to viewport)
+    // Reference logical baseline (rendering scales dynamically to any viewport)
     LOGICAL_WIDTH: 1280,
     LOGICAL_HEIGHT: 720,
+
+    // Road geometry (80% of canvas width, centered with 10% scenic shoulders each side)
+    ROAD: {
+      WIDTH_RATIO: 0.8,
+      LANE_COUNT: 4,
+      SHOULDER_RATIO: 0.1,
+      DASH_LENGTH: 48,
+      DASH_GAP: 44,
+      CURB_SEGMENT: 42,
+      SECTOR_INTERVAL: 1400,
+      CRAFT_Y_RATIO: 0.76
+    },
 
     // Game loop timing
     FIXED_STEP: 1 / 60,
     MAX_FRAME_DT: 0.05, // Clamp delta time to 50ms to prevent huge jumps
     FPS_SMOOTHING: 0.12,
 
-    // Atmospheric wind-tunnel parameters
+    // Atmospheric wind & scrolling parameters
     WIND: {
-      IDLE_SPEED: 140,
-      ACTIVE_SPEED: 420,
-      STREAK_COUNT: 48,
-      CLOUD_COUNT: 15,
-      RIBBON_SEGMENTS: 22
+      IDLE_SPEED: 165,
+      ACTIVE_SPEED: 490,
+      STREAK_COUNT: 34,
+      CLOUD_SHADOW_COUNT: 4,
+      RIBBON_SEGMENTS: 20
     },
 
-    // Light daytime sky palette
+    // Light coastal-alpine racing palette
     COLORS: {
-      SKY_TOP: '#5cc4f5',
-      SKY_MID: '#a8e0fc',
-      SKY_HORIZON: '#eff9ff',
-      SUN_GLOW_CORE: 'rgba(255, 247, 204, 0.75)',
-      SUN_GLOW_MID: 'rgba(186, 230, 253, 0.35)',
-      GRID_LINE: 'rgba(14, 116, 144, 0.09)',
-      HORIZON_LINE: 'rgba(14, 165, 233, 0.32)',
-      HORIZON_TICK: 'rgba(2, 132, 199, 0.16)',
-      CLOUD_FAR: 'rgba(255, 255, 255, 0.56)',
-      CLOUD_NEAR: 'rgba(255, 255, 255, 0.82)',
-      CLOUD_SHADOW: 'rgba(125, 190, 224, 0.24)',
-      STREAK_RGB: '14, 116, 144',
+      // Grass shoulders (left/right 10% each)
+      GRASS_LIGHT: '#a7e3a1',
+      GRASS_MID: '#8bd68f',
+      GRASS_STRIPE: 'rgba(255, 255, 255, 0.16)',
+      SHOULDER_SAND: '#f1f5dc',
+      GUARDRAIL: '#e2e8f0',
+      GUARDRAIL_POST: '#94a3b8',
+
+      // Road & curbs (80% width)
+      ROAD_EDGE: '#405366',
+      ROAD_MID: '#50667a',
+      ROAD_CENTER: '#5a7288',
+      ROAD_LINE: 'rgba(255, 255, 255, 0.90)',
+      ROAD_DASH: 'rgba(255, 255, 255, 0.84)',
+      ROAD_CHEVRON: 'rgba(186, 230, 253, 0.24)',
+      ROAD_TEXTURE: 'rgba(255, 255, 255, 0.055)',
+      CURB_WHITE: '#f8fafc',
+      CURB_ACCENT: '#0ea5e9',
+      CURB_SHADOW: 'rgba(15, 41, 66, 0.16)',
+
+      // Scenic props
+      TREE_SHADOW: 'rgba(15, 41, 66, 0.16)',
+      TREE_DARK: '#2f9e66',
+      TREE_MID: '#46b97c',
+      TREE_LIGHT: '#7ad899',
+      TURBINE_POLE: '#e2e8f0',
+      TURBINE_BLADE: '#ffffff',
+      TURBINE_HUB: '#0284c7',
+      FLOWER_A: '#fef08a',
+      FLOWER_B: '#bae6fd',
+
+      // Wind Racer craft
       CRAFT_BODY: '#ffffff',
       CRAFT_SHADE: '#38bdf8',
       CRAFT_OUTLINE: '#0f2d47',

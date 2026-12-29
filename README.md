@@ -1,8 +1,8 @@
 # G0061 — Wind Racer
 
-**Stage 1: Project Foundation · Phases 01–03**
+**Stage 1: Project Foundation · Phases 01–04**
 
-Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime sky theme, responsive high-DPI HTML5 Canvas, fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration with `localStorage` persistence, and per-player progress tracking.
+Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime theme, responsive high-DPI HTML5 Canvas with a wide **80% canvas-width scrolling racing road** and scenic surroundings, fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration with `localStorage` persistence, and per-player progress tracking.
 
 ## Project Structure
 
@@ -32,6 +32,11 @@ Open `http://localhost:8080` in your browser.
 Open `index.html` directly in any modern browser. (Scripts use the global `window.WindRacer` namespace so it works over both `http://` and `file://`.)
 
 ## Features
+- **Racing Environment (Phase 04)**:
+  - Responsive scrolling highway occupying **exact 80% of canvas width** at every screen size (4 racing lanes, crowned tarmac, scrolling dashes, tailwind chevrons, cerulean/white curbs, and periodic sector gates).
+  - Scenic sunlit meadow shoulders (10% each side) with safety guardrails, spinning wind turbines, layered trees, lamp posts, fluttering wind pennants, wildflowers, cloud shadows, and downward breeze streaks.
+  - Top-down Wind Racer craft with responsive scaling, subtle cruising sway/bank, glowing jet plume, and dual slipstream ribbons.
+  - Live `ROAD` width % and `CANVAS` dimensions displayed in the `D` telemetry overlay.
 - **Player Registration & Multi-Profile Switching (Phase 03)**:
   - Register pilot names (2–20 chars, duplicate-protected, validated inline).
   - Create and manage multiple saved pilot profiles in `localStorage` (`windRacerProfiles_v2`).

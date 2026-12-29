@@ -4,10 +4,13 @@
   const WindRacer = (global.WindRacer = global.WindRacer || {});
 
   /**
-   * HTML5 Canvas 2D renderer with DPR scaling and responsive viewport framing.
-   * Renders a bright, airy daytime sky backdrop with parallax clouds,
-   * wind-tunnel guide rails, wind streaks, glider craft, slipstream ribbon,
-   * and an optional frosted-light telemetry panel.
+   * Responsive HTML5 Canvas 2D renderer for Phase 04 Racing Environment.
+   *
+   * Layout contract (enforced at every viewport size & aspect ratio):
+   * - Total road width = EXACTLY 80% of visible canvas width (CONFIG.ROAD.WIDTH_RATIO)
+   * - Left scenic shoulder = 10% canvas width
+   * - Right scenic shoulder = 10% canvas width
+   * - Zero cropping or black bars on resize (desktop, tablet, mobile)
    */
   class Renderer {
     constructor(canvas) {
@@ -18,12 +21,86 @@
       this.viewWidth = this.cfg.LOGICAL_WIDTH;
       this.viewHeight = this.cfg.LOGICAL_HEIGHT;
       this.dpr = 1;
-      this.scale = 1;
-      this.offsetX = 0;
-      this.offsetY = 0;
 
-      this.skyGradient = null;
+      this.road = {
+        left: 0,
+        right: 0,
+        width: 0,
+        centerX: 0,
+        shoulderWidth: 0,
+        laneCount: this.cfg.ROAD.LANE_COUNT,
+        laneWidth: 0,
+        curbWidth: 0
+      };
+
+      this.roadGradient = null;
+      this.grassGradientLeft = null;
+      this.grassGradientRight = null;
+
+      // Deterministic repeating asphalt speckles for crisp motion cues
+      this.speckles = this._buildSpeckles(90);
+
+      // Deterministic repeating scenic props along left/right shoulders
+      this.propSpacing = 170;
+      this.propsPattern = this._buildPropPattern(16);
+
       this.resize();
+    }
+
+    _buildSpeckles(count) {
+      const items = [];
+      let seed = 48271;
+      const rand = function () {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+      for (let i = 0; i < count; i += 1) {
+        items.push({
+          nx: rand(), // 0..1 across road width
+          ny: rand(), // 0..1 down cycle height
+          len: 8 + rand() * 18,
+          w: 1 + rand() * 1.4,
+          alpha: 0.04 + rand() * 0.06
+        });
+      }
+      return items;
+    }
+
+    _buildPropPattern(slots) {
+      const pattern = [];
+      for (let i = 0; i < slots; i += 1) {
+        const leftRoll = (i * 37 + 11) % 10;
+        const rightRoll = (i * 53 + 7) % 10;
+        pattern.push({
+          left: this._classifyProp(leftRoll, i, -1),
+          right: this._classifyProp(rightRoll, i, 1)
+        });
+      }
+      return pattern;
+    }
+
+    _classifyProp(roll, idx, side) {
+      if (roll <= 1) return { kind: 'turbine', offset: 0.5, scale: 0.92 + (idx % 3) * 0.08, side: side };
+      if (roll <= 5) return { kind: 'tree', offset: 0.28 + ((idx * 17) % 44) / 100, scale: 0.8 + (idx % 4) * 0.14, side: side };
+      if (roll === 6) return { kind: 'lamp', offset: 0.84, scale: 1, side: side };
+      if (roll === 7) return { kind: 'pennant', offset: 0.78, scale: 1, side: side };
+      return { kind: 'flowers', offset: 0.25 + ((idx * 23) % 50) / 100, scale: 1, side: side };
+    }
+
+    getRoadBounds() {
+      const r = this.road;
+      return {
+        left: r.left,
+        right: r.right,
+        width: r.width,
+        centerX: r.centerX,
+        shoulderWidth: r.shoulderWidth,
+        laneCount: r.laneCount,
+        laneWidth: r.laneWidth,
+        getLaneX: function (laneIndex) {
+          return r.left + r.laneWidth * (laneIndex + 0.5);
+        }
+      };
     }
 
     resize() {
@@ -32,54 +109,88 @@
       const height = parent ? parent.clientHeight : window.innerHeight;
 
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.viewWidth = Math.max(320, width);
-      this.viewHeight = Math.max(240, height);
+      this.viewWidth = Math.max(300, Math.round(width));
+      this.viewHeight = Math.max(240, Math.round(height));
 
       this.canvas.width = Math.round(this.viewWidth * this.dpr);
       this.canvas.height = Math.round(this.viewHeight * this.dpr);
       this.canvas.style.width = this.viewWidth + 'px';
       this.canvas.style.height = this.viewHeight + 'px';
 
-      // Cover scaling keeps the canvas filled edge-to-edge without black bars
-      const scaleX = this.viewWidth / this.cfg.LOGICAL_WIDTH;
-      const scaleY = this.viewHeight / this.cfg.LOGICAL_HEIGHT;
-      this.scale = Math.max(scaleX, scaleY);
-      this.offsetX = (this.viewWidth - this.cfg.LOGICAL_WIDTH * this.scale) * 0.5;
-      this.offsetY = (this.viewHeight - this.cfg.LOGICAL_HEIGHT * this.scale) * 0.5;
+      // Exact 80% road width centered inside viewport
+      const roadWidth = this.viewWidth * this.cfg.ROAD.WIDTH_RATIO;
+      const shoulderWidth = (this.viewWidth - roadWidth) * 0.5;
+      const curbWidth = Math.max(6, Math.min(18, roadWidth * 0.015));
 
+      this.road.width = roadWidth;
+      this.road.left = shoulderWidth;
+      this.road.right = shoulderWidth + roadWidth;
+      this.road.centerX = this.viewWidth * 0.5;
+      this.road.shoulderWidth = shoulderWidth;
+      this.road.laneCount = this.cfg.ROAD.LANE_COUNT;
+      this.road.laneWidth = roadWidth / this.cfg.ROAD.LANE_COUNT;
+      this.road.curbWidth = curbWidth;
+
+      this._rebuildGradients();
+    }
+
+    _rebuildGradients() {
+      if (!this.ctx) return;
       const ctx = this.ctx;
-      const g = ctx.createLinearGradient(0, 0, 0, this.viewHeight);
-      g.addColorStop(0, this.cfg.COLORS.SKY_TOP);
-      g.addColorStop(0.54, this.cfg.COLORS.SKY_MID);
-      g.addColorStop(1, this.cfg.COLORS.SKY_HORIZON);
-      this.skyGradient = g;
+      const r = this.road;
+
+      // Wide crowned road surface gradient
+      const rg = ctx.createLinearGradient(r.left, 0, r.right, 0);
+      rg.addColorStop(0, this.cfg.COLORS.ROAD_EDGE);
+      rg.addColorStop(0.14, this.cfg.COLORS.ROAD_MID);
+      rg.addColorStop(0.5, this.cfg.COLORS.ROAD_CENTER);
+      rg.addColorStop(0.86, this.cfg.COLORS.ROAD_MID);
+      rg.addColorStop(1, this.cfg.COLORS.ROAD_EDGE);
+      this.roadGradient = rg;
+
+      // Left sunlit meadow shoulder
+      const gl = ctx.createLinearGradient(0, 0, Math.max(1, r.left), 0);
+      gl.addColorStop(0, this.cfg.COLORS.GRASS_MID);
+      gl.addColorStop(0.8, this.cfg.COLORS.GRASS_LIGHT);
+      gl.addColorStop(1, this.cfg.COLORS.SHOULDER_SAND);
+      this.grassGradientLeft = gl;
+
+      // Right sunlit meadow shoulder
+      const gr = ctx.createLinearGradient(r.right, 0, this.viewWidth, 0);
+      gr.addColorStop(0, this.cfg.COLORS.SHOULDER_SAND);
+      gr.addColorStop(0.2, this.cfg.COLORS.GRASS_LIGHT);
+      gr.addColorStop(1, this.cfg.COLORS.GRASS_MID);
+      this.grassGradientRight = gr;
     }
 
     render(state, telemetry) {
       if (!this.ctx) return;
       const ctx = this.ctx;
-      const W = this.cfg.LOGICAL_WIDTH;
-      const H = this.cfg.LOGICAL_HEIGHT;
+      const W = this.viewWidth;
+      const H = this.viewHeight;
 
       ctx.save();
       ctx.scale(this.dpr, this.dpr);
 
-      // 1. Bright daytime sky gradient
-      ctx.fillStyle = this.skyGradient || this.cfg.COLORS.SKY_MID;
-      ctx.fillRect(0, 0, this.viewWidth, this.viewHeight);
+      // 1. Scenic side shoulders (10% each)
+      this._drawShoulders(ctx, W, H, state);
 
-      // 2. Logical coordinate transform (1280x720)
-      ctx.translate(this.offsetX, this.offsetY);
-      ctx.scale(this.scale, this.scale);
+      // 2. Wide scrolling road (80% width)
+      this._drawRoadSurface(ctx, H, state);
+      this._drawCurbsAndGuardrails(ctx, H, state);
+      this._drawRoadMarkings(ctx, H, state);
 
-      this._drawSunAndHaze(ctx, W, H, state);
-      this._drawClouds(ctx, state.clouds);
-      this._drawDistantRidges(ctx, W, H, state);
-      this._drawWindTunnelGrid(ctx, W, H, state);
-      this._drawWindStreaks(ctx, state.streaks, state);
-      this._drawSlipstream(ctx, state.craft, state);
-      this._drawCraft(ctx, state.craft, state);
+      // 3. Scenic landmarks anchored inside left & right shoulders
+      this._drawRoadsideProps(ctx, H, state);
 
+      // 4. Soft passing cloud shadows & wind streaks for atmospheric depth
+      this._drawCloudShadows(ctx, W, H, state);
+      this._drawWindStreaks(ctx, W, H, state);
+
+      // 5. Responsive top-down Wind Racer craft & dual slipstream ribbons
+      this._drawSlipstreamAndCraft(ctx, H, state);
+
+      // 6. Optional frosted-light telemetry debug panel (D key)
       if (state.showDebug) {
         this._drawDebugPanel(ctx, state, telemetry);
       }
@@ -87,221 +198,454 @@
       ctx.restore();
     }
 
-    _drawSunAndHaze(ctx, W, H, state) {
-      const pulse = 0.94 + Math.sin(state.worldTime * 0.85) * 0.06;
-      const sunX = W * 0.8;
-      const sunY = H * 0.22;
+    _drawShoulders(ctx, W, H, state) {
+      const r = this.road;
+      const bandHeight = 120;
+      const scroll = ((state.scrollDistance % (bandHeight * 2)) + bandHeight * 2) % (bandHeight * 2);
 
-      const rad = ctx.createRadialGradient(sunX, sunY, 18, sunX, sunY, 320 * pulse);
-      rad.addColorStop(0, this.cfg.COLORS.SUN_GLOW_CORE);
-      rad.addColorStop(0.32, 'rgba(255, 250, 230, 0.34)');
-      rad.addColorStop(0.7, this.cfg.COLORS.SUN_GLOW_MID);
-      rad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = rad;
-      ctx.fillRect(0, 0, W, H);
+      // Base meadow gradients
+      ctx.fillStyle = this.grassGradientLeft || this.cfg.COLORS.GRASS_LIGHT;
+      ctx.fillRect(0, 0, r.left, H);
 
-      // Soft glowing sun disc
-      ctx.save();
-      ctx.fillStyle = 'rgba(255, 252, 238, 0.82)';
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, 44, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      ctx.fillStyle = this.grassGradientRight || this.cfg.COLORS.GRASS_LIGHT;
+      ctx.fillRect(r.right, 0, W - r.right, H);
 
-      // Airy lower-horizon mist band
-      const haze = ctx.createLinearGradient(0, H * 0.62, 0, H);
-      haze.addColorStop(0, 'rgba(255, 255, 255, 0)');
-      haze.addColorStop(1, 'rgba(255, 255, 255, 0.65)');
-      ctx.fillStyle = haze;
-      ctx.fillRect(0, H * 0.62, W, H * 0.38);
+      // Soft scrolling turf mowing stripes for clear speed reading
+      ctx.fillStyle = this.cfg.COLORS.GRASS_STRIPE;
+      for (let y = -bandHeight * 2 + scroll; y < H + bandHeight; y += bandHeight * 2) {
+        ctx.fillRect(0, y, r.left, bandHeight);
+        ctx.fillRect(r.right, y, W - r.right, bandHeight);
+      }
     }
 
-    _drawClouds(ctx, clouds) {
-      for (let i = 0; i < clouds.length; i += 1) {
-        const c = clouds[i];
+    _drawRoadSurface(ctx, H, state) {
+      const r = this.road;
+
+      // Main 80%-width road body
+      ctx.fillStyle = this.roadGradient || this.cfg.COLORS.ROAD_MID;
+      ctx.fillRect(r.left, 0, r.width, H);
+
+      // Subtle inner edge shadows under curbs
+      const shadowW = Math.min(18, r.width * 0.02);
+      ctx.fillStyle = this.cfg.COLORS.CURB_SHADOW;
+      ctx.fillRect(r.left, 0, shadowW, H);
+      ctx.fillRect(r.right - shadowW, 0, shadowW, H);
+
+      // Scrolling asphalt texture micro-streaks
+      const cycleH = Math.max(480, H);
+      const offset = ((state.scrollDistance % cycleH) + cycleH) % cycleH;
+      ctx.fillStyle = this.cfg.COLORS.ROAD_TEXTURE;
+      for (let i = 0; i < this.speckles.length; i += 1) {
+        const sp = this.speckles[i];
+        const x = r.left + r.curbWidth + sp.nx * (r.width - r.curbWidth * 2);
+        const y = ((sp.ny * cycleH + offset) % cycleH) - sp.len;
+        ctx.fillRect(x, y, sp.w, sp.len);
+      }
+    }
+
+    _drawCurbsAndGuardrails(ctx, H, state) {
+      const r = this.road;
+      const cw = r.curbWidth;
+      const seg = this.cfg.ROAD.CURB_SEGMENT;
+      const offset = ((state.scrollDistance % (seg * 2)) + seg * 2) % (seg * 2);
+
+      // Crisp alternating cerulean / white racing curbs along outer edges of the 80% road
+      const curbSteps = Math.ceil(H / seg) + 2;
+      for (let k = -2; k <= curbSteps; k += 1) {
+        const y = k * seg + offset;
+        const isAccent = (k & 1) === 0;
+        ctx.fillStyle = isAccent ? this.cfg.COLORS.CURB_ACCENT : this.cfg.COLORS.CURB_WHITE;
+        ctx.fillRect(r.left, y, cw, seg + 0.5);
+        ctx.fillRect(r.right - cw, y, cw, seg + 0.5);
+      }
+
+      // Subtle metallic safety rail line just outside the curb (if shoulder has room)
+      if (r.shoulderWidth >= 18) {
+        const railOffset = Math.min(8, r.shoulderWidth * 0.14);
+        ctx.fillStyle = this.cfg.COLORS.GUARDRAIL;
+        ctx.fillRect(r.left - railOffset - 3, 0, 3, H);
+        ctx.fillRect(r.right + railOffset, 0, 3, H);
+
+        // Scrolling rail posts
+        const postStep = 96;
+        const postScroll = ((state.scrollDistance % postStep) + postStep) % postStep;
+        ctx.fillStyle = this.cfg.COLORS.GUARDRAIL_POST;
+        for (let y = -postStep + postScroll; y < H + postStep; y += postStep) {
+          ctx.fillRect(r.left - railOffset - 5, y, 6, 8);
+          ctx.fillRect(r.right + railOffset - 1, y, 6, 8);
+        }
+      }
+    }
+
+    _drawRoadMarkings(ctx, H, state) {
+      const r = this.road;
+      const cw = r.curbWidth;
+      const edgeLineW = Math.max(3, Math.min(6, r.width * 0.0045));
+      const dashLen = this.cfg.ROAD.DASH_LENGTH;
+      const dashGap = this.cfg.ROAD.DASH_GAP;
+      const period = dashLen + dashGap;
+      const scrollDash = ((state.scrollDistance % period) + period) % period;
+
+      // Solid white outer edge lines inside the curbs
+      ctx.fillStyle = this.cfg.COLORS.ROAD_LINE;
+      ctx.fillRect(r.left + cw + 4, 0, edgeLineW, H);
+      ctx.fillRect(r.right - cw - 4 - edgeLineW, 0, edgeLineW, H);
+
+      // Periodic faint sector/distance gate strip across the road
+      const sectorPeriod = this.cfg.ROAD.SECTOR_INTERVAL;
+      const sectorY = ((state.scrollDistance % sectorPeriod) + sectorPeriod) % sectorPeriod - 120;
+      if (sectorY > -60 && sectorY < H + 60) {
+        const innerLeft = r.left + cw + edgeLineW + 4;
+        const innerW = r.width - (cw + edgeLineW + 4) * 2;
+        const sq = Math.max(14, Math.min(26, innerW / 32));
+        const cols = Math.ceil(innerW / sq);
         ctx.save();
-
-        // Subtle cool underside shadow
-        ctx.fillStyle = this.cfg.COLORS.CLOUD_SHADOW;
-        ctx.beginPath();
-        ctx.ellipse(c.x, c.y + c.ry * 0.24, c.rx * 0.98, c.ry * 0.78, 0, 0, Math.PI * 2);
-        ctx.ellipse(c.x - c.rx * 0.42, c.y + c.ry * 0.34, c.rx * 0.58, c.ry * 0.56, 0, 0, Math.PI * 2);
-        ctx.ellipse(c.x + c.rx * 0.44, c.y + c.ry * 0.32, c.rx * 0.52, c.ry * 0.54, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Bright sunlit cloud puff
-        ctx.fillStyle = c.layer === 0 ? this.cfg.COLORS.CLOUD_FAR : this.cfg.COLORS.CLOUD_NEAR;
-        ctx.beginPath();
-        ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2);
-        ctx.ellipse(c.x - c.rx * 0.42, c.y + c.ry * 0.14, c.rx * 0.62, c.ry * 0.72, 0, 0, Math.PI * 2);
-        ctx.ellipse(c.x + c.rx * 0.46, c.y + c.ry * 0.12, c.rx * 0.56, c.ry * 0.68, 0, 0, Math.PI * 2);
-        ctx.fill();
-
+        ctx.globalAlpha = 0.24;
+        for (let row = 0; row < 2; row += 1) {
+          for (let col = 0; col < cols; col += 1) {
+            ctx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#0ea5e9';
+            ctx.fillRect(innerLeft + col * sq, sectorY + row * sq, Math.min(sq, innerLeft + innerW - (innerLeft + col * sq)), sq);
+          }
+        }
         ctx.restore();
       }
-    }
 
-    _drawDistantRidges(ctx, W, H, state) {
+      // Dashed lane dividers for 4 crisp racing lanes
+      const laneW = r.laneWidth;
+      const dashW = Math.max(3, Math.min(6, r.width * 0.004));
+      for (let lane = 1; lane < r.laneCount; lane += 1) {
+        const lx = r.left + lane * laneW;
+        const isCenter = lane === r.laneCount / 2;
+
+        ctx.fillStyle = isCenter ? 'rgba(224, 242, 254, 0.92)' : this.cfg.COLORS.ROAD_DASH;
+        for (let y = -period + scrollDash; y < H + period; y += period) {
+          ctx.fillRect(lx - dashW * 0.5, y, dashW, dashLen);
+        }
+      }
+
+      // Subtle painted tailwind chevron arrows scrolling down lanes 1 & 2
+      const arrowPeriod = 340;
+      const arrowScroll = ((state.scrollDistance % arrowPeriod) + arrowPeriod) % arrowPeriod;
+      const arrowW = Math.min(34, laneW * 0.26);
+      const arrowH = arrowW * 0.72;
       ctx.save();
-      const baseY = H * 0.86;
-      const shift = (state.scrollDistance * 0.08) % 640;
-
-      ctx.fillStyle = 'rgba(125, 195, 228, 0.28)';
-      ctx.beginPath();
-      ctx.moveTo(0, H);
-      for (let x = -640; x <= W + 640; x += 160) {
-        const px = x - shift;
-        const peak = (Math.sin(x * 0.015) * 28 + 38);
-        ctx.quadraticCurveTo(px + 80, baseY - peak - 28, px + 160, baseY - peak * 0.35);
-      }
-      ctx.lineTo(W, H);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    _drawWindTunnelGrid(ctx, W, H, state) {
-      ctx.save();
-      ctx.strokeStyle = this.cfg.COLORS.GRID_LINE;
-      ctx.lineWidth = 1;
-
-      const laneCount = 6;
-      for (let i = 1; i < laneCount; i += 1) {
-        const y = (H / laneCount) * i;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(W, y);
-        ctx.stroke();
-      }
-
-      const spacing = 160;
-      const offset = ((state.scrollDistance * 0.65) % spacing + spacing) % spacing;
-      for (let x = W - offset; x >= -spacing; x -= spacing) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, H);
-        ctx.stroke();
-      }
-
-      // Crisp horizon glide rail
-      const floorY = H * 0.84;
-      ctx.strokeStyle = this.cfg.COLORS.HORIZON_LINE;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, floorY);
-      ctx.lineTo(W, floorY);
-      ctx.stroke();
-
-      ctx.strokeStyle = this.cfg.COLORS.HORIZON_TICK;
-      ctx.lineWidth = 1.5;
-      const tickSpacing = 96;
-      const tickOffset = ((state.scrollDistance * 1.45) % tickSpacing + tickSpacing) % tickSpacing;
-      for (let x = W - tickOffset; x >= -tickSpacing; x -= tickSpacing) {
-        ctx.beginPath();
-        ctx.moveTo(x, floorY);
-        ctx.lineTo(x - 140, H);
-        ctx.stroke();
-      }
-
-      ctx.restore();
-    }
-
-    _drawWindStreaks(ctx, streaks, state) {
-      ctx.save();
-      ctx.lineCap = 'round';
-      const speedFactor = Math.max(0.35, state.windSpeed / this.cfg.WIND.ACTIVE_SPEED);
-
-      for (let i = 0; i < streaks.length; i += 1) {
-        const s = streaks[i];
-        const length = s.len * (0.65 + speedFactor * 0.72);
-        const alpha = Math.min(0.45, s.alpha * (0.55 + speedFactor * 0.45));
-        ctx.strokeStyle =
-          i % 2 === 0
-            ? 'rgba(255, 255, 255, ' + Math.min(0.75, alpha * 1.8).toFixed(3) + ')'
-            : 'rgba(' + this.cfg.COLORS.STREAK_RGB + ', ' + (alpha * 0.6).toFixed(3) + ')';
-        ctx.lineWidth = s.width;
-        ctx.beginPath();
-        ctx.moveTo(s.x, s.y);
-        ctx.lineTo(s.x + length, s.y);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    _drawSlipstream(ctx, craft, state) {
-      const trail = craft.trail;
-      if (!trail || trail.length < 2) return;
-
-      ctx.save();
+      ctx.strokeStyle = this.cfg.COLORS.ROAD_CHEVRON;
+      ctx.lineWidth = Math.max(3, arrowW * 0.14);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-
-      const offsets = [-14, 14];
-      for (let o = 0; o < offsets.length; o += 1) {
-        const oy = offsets[o];
-        for (let i = 1; i < trail.length; i += 1) {
-          const prev = trail[i - 1];
-          const curr = trail[i];
-          const t = i / trail.length;
-          ctx.strokeStyle =
-            o === 0
-              ? 'rgba(20, 184, 166, ' + (t * 0.58).toFixed(3) + ')'
-              : 'rgba(14, 165, 233, ' + (t * 0.48).toFixed(3) + ')';
-          ctx.lineWidth = 1.4 + t * 3.6;
+      for (let lane = 0; lane < r.laneCount; lane += 1) {
+        if (lane !== 1 && lane !== 2) continue;
+        const cx = r.left + laneW * (lane + 0.5);
+        for (let y = -arrowPeriod + arrowScroll; y < H + arrowPeriod; y += arrowPeriod) {
           ctx.beginPath();
-          ctx.moveTo(prev.x - 16, prev.y + oy * (0.85 + Math.sin(state.worldTime * 4 + i) * 0.08));
-          ctx.lineTo(curr.x - 16, curr.y + oy * (0.85 + Math.sin(state.worldTime * 4 + i) * 0.08));
+          ctx.moveTo(cx - arrowW, y + arrowH);
+          ctx.lineTo(cx, y);
+          ctx.lineTo(cx + arrowW, y + arrowH);
           ctx.stroke();
         }
       }
       ctx.restore();
     }
 
-    _drawCraft(ctx, craft, state) {
-      ctx.save();
-      ctx.translate(craft.x, craft.y);
-      ctx.rotate(craft.pitch);
+    _drawRoadsideProps(ctx, H, state) {
+      const r = this.road;
+      if (r.shoulderWidth < 18) return;
 
-      // Soft ambient drop shadow below glider for bright-sky depth
-      ctx.fillStyle = 'rgba(12, 74, 110, 0.14)';
+      const spacing = this.propSpacing;
+      const slots = this.propsPattern.length;
+      const baseIndex = Math.floor(state.scrollDistance / spacing);
+      const offsetY = state.scrollDistance % spacing;
+      const visibleCount = Math.ceil(H / spacing) + 3;
+      const shoulderScale = Math.max(0.55, Math.min(1.18, r.shoulderWidth / 95));
+
+      for (let i = -2; i < visibleCount; i += 1) {
+        const worldSlot = baseIndex - i;
+        const patternIdx = ((worldSlot % slots) + slots) % slots;
+        const y = i * spacing + offsetY;
+        const entry = this.propsPattern[patternIdx];
+
+        const leftX = entry.left.offset * (r.left - 12);
+        const rightX = r.right + 12 + (1 - entry.right.offset) * Math.max(0, r.shoulderWidth - 18);
+
+        this._drawProp(ctx, entry.left, leftX, y, shoulderScale, state);
+        this._drawProp(ctx, entry.right, rightX, y, shoulderScale, state);
+      }
+    }
+
+    _drawProp(ctx, prop, x, y, s, state) {
+      const scale = s * prop.scale;
+      if (prop.kind === 'tree') {
+        this._drawTree(ctx, x, y, scale);
+      } else if (prop.kind === 'turbine') {
+        this._drawWindTurbine(ctx, x, y, scale, state.worldTime, prop.side);
+      } else if (prop.kind === 'lamp') {
+        this._drawLampPost(ctx, x, y, scale, prop.side);
+      } else if (prop.kind === 'pennant') {
+        this._drawWindPennant(ctx, x, y, scale, state.worldTime, prop.side);
+      } else {
+        this._drawFlowers(ctx, x, y, scale);
+      }
+    }
+
+    _drawTree(ctx, x, y, scale) {
+      const rad = 22 * scale;
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Soft angled shadow
+      ctx.fillStyle = this.cfg.COLORS.TREE_SHADOW;
       ctx.beginPath();
-      ctx.ellipse(2, 28, 34, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(rad * 0.28, rad * 0.26, rad * 0.96, rad * 0.88, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Engine tailwind jet plume
-      const flicker = 0.85 + Math.sin(state.worldTime * 34) * 0.15;
-      const jetLen = (state.mode === this.cfg.STATES.PLAYING ? 62 : 38) * flicker;
-      const jetGrad = ctx.createLinearGradient(-22, 0, -22 - jetLen, 0);
-      jetGrad.addColorStop(0, 'rgba(245, 158, 11, 0.92)');
-      jetGrad.addColorStop(0.45, 'rgba(20, 184, 166, 0.62)');
+      // Layered sunlit canopy
+      ctx.fillStyle = this.cfg.COLORS.TREE_DARK;
+      ctx.beginPath();
+      ctx.arc(0, 0, rad, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = this.cfg.COLORS.TREE_MID;
+      ctx.beginPath();
+      ctx.arc(-rad * 0.14, -rad * 0.12, rad * 0.76, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = this.cfg.COLORS.TREE_LIGHT;
+      ctx.beginPath();
+      ctx.arc(-rad * 0.28, -rad * 0.26, rad * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    _drawWindTurbine(ctx, x, y, scale, worldTime, side) {
+      const bladeLen = 28 * scale;
+      const angle = worldTime * 2.8 + (side > 0 ? 1.1 : 0);
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Soft base pad & shadow
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 9 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = this.cfg.COLORS.TREE_SHADOW;
+      ctx.beginPath();
+      ctx.ellipse(6 * scale, 6 * scale, 10 * scale, 7 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Spinning 3-blade rotor
+      ctx.rotate(angle);
+      ctx.fillStyle = this.cfg.COLORS.TURBINE_BLADE;
+      ctx.strokeStyle = 'rgba(14, 116, 144, 0.28)';
+      ctx.lineWidth = 1;
+      for (let b = 0; b < 3; b += 1) {
+        ctx.save();
+        ctx.rotate((b * Math.PI * 2) / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, -2.5 * scale);
+        ctx.quadraticCurveTo(bladeLen * 0.55, -4.5 * scale, bladeLen, 0);
+        ctx.quadraticCurveTo(bladeLen * 0.55, 2.2 * scale, 0, 2.5 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Blue hub cap
+      ctx.fillStyle = this.cfg.COLORS.TURBINE_HUB;
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    _drawLampPost(ctx, x, y, scale, side) {
+      ctx.save();
+      ctx.translate(x, y);
+      const armDir = side < 0 ? 1 : -1;
+
+      ctx.fillStyle = this.cfg.COLORS.GUARDRAIL_POST;
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(armDir * 12 * scale, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fef9c3';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(armDir * 12 * scale, 0, 4 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _drawWindPennant(ctx, x, y, scale, worldTime, side) {
+      ctx.save();
+      ctx.translate(x, y);
+      const sway = Math.sin(worldTime * 7 + y * 0.05) * 4 * scale;
+
+      ctx.fillStyle = side < 0 ? '#0ea5e9' : '#14b8a6';
+      ctx.beginPath();
+      ctx.moveTo(0, -4 * scale);
+      ctx.lineTo(sway - 2 * scale, 18 * scale);
+      ctx.lineTo(6 * scale, 2 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    _drawFlowers(ctx, x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      const pts = [
+        { dx: -7, dy: -4, c: this.cfg.COLORS.FLOWER_A },
+        { dx: 5, dy: 4, c: this.cfg.COLORS.FLOWER_B },
+        { dx: 2, dy: -9, c: '#ffffff' }
+      ];
+      for (let i = 0; i < pts.length; i += 1) {
+        ctx.fillStyle = pts[i].c;
+        ctx.beginPath();
+        ctx.arc(pts[i].dx * scale, pts[i].dy * scale, 3.4 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawCloudShadows(ctx, W, H, state) {
+      const clouds = state.cloudShadows || [];
+      if (clouds.length === 0) return;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.075)';
+      for (let i = 0; i < clouds.length; i += 1) {
+        const c = clouds[i];
+        const cx = c.nx * W;
+        const cy = c.ny * (H + 260) - 130;
+        const rx = c.rx * W;
+        const ry = c.ry * H;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawWindStreaks(ctx, W, H, state) {
+      const streaks = state.streaks || [];
+      if (streaks.length === 0) return;
+
+      const speedFactor = Math.max(0.35, state.windSpeed / this.cfg.WIND.ACTIVE_SPEED);
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let i = 0; i < streaks.length; i += 1) {
+        const s = streaks[i];
+        const x = s.nx * W;
+        const y = s.ny * H;
+        const len = s.len * (0.55 + speedFactor * 0.85);
+        const alpha = Math.min(0.42, s.alpha * (0.4 + speedFactor * 0.6));
+        ctx.strokeStyle = 'rgba(255, 255, 255, ' + alpha.toFixed(3) + ')';
+        ctx.lineWidth = s.width;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + len);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    _drawSlipstreamAndCraft(ctx, H, state) {
+      const r = this.road;
+      const craft = state.craft;
+      const usableHalfW = Math.max(20, r.width * 0.5 - r.curbWidth - 36);
+      const craftX = r.centerX + craft.normX * usableHalfW;
+      const craftY = H * this.cfg.ROAD.CRAFT_Y_RATIO;
+      const scale = Math.max(0.68, Math.min(1.18, r.width / 820));
+
+      // Draw dual aerodynamic wingtip slipstream ribbons trailing down the road
+      const trail = craft.trail;
+      if (trail && trail.length > 1) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const offsets = [-19 * scale, 19 * scale];
+        for (let o = 0; o < offsets.length; o += 1) {
+          const ox = offsets[o];
+          for (let i = 1; i < trail.length; i += 1) {
+            const p0 = trail[i - 1];
+            const p1 = trail[i];
+            const t = i / trail.length;
+            const x0 = r.centerX + p0.normX * usableHalfW + ox;
+            const x1 = r.centerX + p1.normX * usableHalfW + ox;
+            const y0 = craftY + (trail.length - 1 - (i - 1)) * (9 * scale);
+            const y1 = craftY + (trail.length - 1 - i) * (9 * scale);
+
+            ctx.strokeStyle =
+              o === 0
+                ? 'rgba(20, 184, 166, ' + (t * 0.58).toFixed(3) + ')'
+                : 'rgba(56, 189, 248, ' + (t * 0.52).toFixed(3) + ')';
+            ctx.lineWidth = (1.2 + t * 3.2) * scale;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0 + 26 * scale);
+            ctx.lineTo(x1, y1 + 26 * scale);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Draw top-down Wind Racer glider-car pointing straight up the road
+      ctx.save();
+      ctx.translate(craftX, craftY);
+      ctx.rotate(craft.bank);
+      ctx.scale(scale, scale);
+
+      // Soft contact shadow on road
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(6, 10, 26, 44, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rear tailwind boost plume
+      const flicker = 0.85 + Math.sin(state.worldTime * 36) * 0.15;
+      const jetLen = (state.mode === this.cfg.STATES.PLAYING ? 56 : 32) * flicker;
+      const jetGrad = ctx.createLinearGradient(0, 34, 0, 34 + jetLen);
+      jetGrad.addColorStop(0, 'rgba(251, 191, 36, 0.95)');
+      jetGrad.addColorStop(0.45, 'rgba(20, 184, 166, 0.65)');
       jetGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
       ctx.fillStyle = jetGrad;
       ctx.beginPath();
-      ctx.moveTo(-22, -7);
-      ctx.lineTo(-22 - jetLen, 0);
-      ctx.lineTo(-22, 7);
+      ctx.moveTo(-9, 34);
+      ctx.lineTo(0, 34 + jetLen);
+      ctx.lineTo(9, 34);
       ctx.closePath();
       ctx.fill();
 
-      // Rear stabilizer fin
-      ctx.fillStyle = this.cfg.COLORS.CRAFT_ACCENT_ALT;
-      ctx.strokeStyle = this.cfg.COLORS.CRAFT_OUTLINE;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(-18, -4);
-      ctx.lineTo(-35, -23);
-      ctx.lineTo(-6, -12);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Swept underside wing
+      // Swept aero side wings
       ctx.fillStyle = this.cfg.COLORS.CRAFT_SHADE;
+      ctx.strokeStyle = this.cfg.COLORS.CRAFT_OUTLINE;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(14, 4);
-      ctx.lineTo(-20, 21);
-      ctx.lineTo(-29, 12);
-      ctx.lineTo(-4, 2);
+      ctx.moveTo(0, -14);
+      ctx.lineTo(-32, 18);
+      ctx.lineTo(-26, 26);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(26, 26);
+      ctx.lineTo(32, 18);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -309,54 +653,58 @@
       // Main white aerodynamic fuselage
       ctx.fillStyle = this.cfg.COLORS.CRAFT_BODY;
       ctx.beginPath();
-      ctx.moveTo(47, 2);
-      ctx.quadraticCurveTo(22, -16, -24, -10);
-      ctx.lineTo(-30, 0);
-      ctx.lineTo(-24, 9);
-      ctx.quadraticCurveTo(18, 12, 47, 2);
+      ctx.moveTo(0, -46);
+      ctx.quadraticCurveTo(18, -20, 15, 24);
+      ctx.lineTo(10, 35);
+      ctx.lineTo(-10, 35);
+      ctx.lineTo(-15, 24);
+      ctx.quadraticCurveTo(-18, -20, 0, -46);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Racing stripe
+      // Center racing stripe
+      ctx.fillStyle = this.cfg.COLORS.CRAFT_ACCENT_ALT;
+      ctx.fillRect(-3.5, -36, 7, 68);
+
+      // Rear spoiler
       ctx.fillStyle = this.cfg.COLORS.CRAFT_ACCENT;
       ctx.beginPath();
-      ctx.moveTo(29, 1);
-      ctx.lineTo(-24, -1);
-      ctx.lineTo(-26, 3);
-      ctx.lineTo(20, 4);
-      ctx.closePath();
+      ctx.roundRect ? ctx.roundRect(-22, 26, 44, 8, 3) : ctx.rect(-22, 26, 44, 8);
       ctx.fill();
+      ctx.stroke();
 
-      // Cockpit glass
+      // Canopy cockpit glass
       ctx.fillStyle = this.cfg.COLORS.CRAFT_COCKPIT;
       ctx.beginPath();
-      ctx.moveTo(24, -2);
-      ctx.quadraticCurveTo(10, -13, -4, -6);
-      ctx.lineTo(6, -1);
+      ctx.moveTo(0, -24);
+      ctx.quadraticCurveTo(10, -12, 8, 6);
+      ctx.quadraticCurveTo(0, 12, -8, 6);
+      ctx.quadraticCurveTo(-10, -12, 0, -24);
       ctx.closePath();
       ctx.fill();
 
-      // Cockpit specular highlight
+      // Specular glass highlight
       ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(17, -4);
-      ctx.quadraticCurveTo(9, -9.5, 0, -5.5);
+      ctx.moveTo(-4, -14);
+      ctx.quadraticCurveTo(0, -19, 4, -12);
       ctx.stroke();
 
       ctx.restore();
     }
 
     _drawDebugPanel(ctx, state, telemetry) {
-      const panelX = 24;
+      const panelX = Math.max(16, this.road.left + 14);
       const panelY = 76;
-      const panelW = 256;
-      const panelH = 114;
+      const panelW = Math.min(286, Math.max(220, this.viewWidth - 32));
+      const panelH = 148;
+      const roadPct = ((this.road.width / this.viewWidth) * 100).toFixed(0);
 
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
-      ctx.strokeStyle = 'rgba(14, 116, 144, 0.28)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+      ctx.strokeStyle = 'rgba(14, 116, 144, 0.30)';
       ctx.lineWidth = 1.25;
       this._roundRect(ctx, panelX, panelY, panelW, panelH, 14);
       ctx.fill();
@@ -364,7 +712,7 @@
 
       ctx.font = '800 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.fillStyle = '#0284c7';
-      ctx.fillText(this.cfg.GAME_ID + ' · LOOP TELEMETRY', panelX + 14, panelY + 24);
+      ctx.fillText(this.cfg.GAME_ID + ' · LOOP & ROAD TELEMETRY', panelX + 14, panelY + 24);
 
       ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.fillStyle = this.cfg.COLORS.HUD_TEXT;
@@ -372,10 +720,12 @@
         'MODE   : ' + state.mode,
         'FPS    : ' + Math.round(telemetry.fps) + '  (' + telemetry.frameTimeMs.toFixed(1) + ' ms)',
         'WIND   : ' + Math.round(state.windSpeed) + ' kt',
+        'CANVAS : ' + this.viewWidth + ' × ' + this.viewHeight,
+        'ROAD   : ' + Math.round(this.road.width) + 'px (' + roadPct + '% width)',
         'FRAMES : ' + telemetry.totalFrames
       ];
       for (let i = 0; i < lines.length; i += 1) {
-        ctx.fillText(lines[i], panelX + 14, panelY + 46 + i * 18);
+        ctx.fillText(lines[i], panelX + 14, panelY + 46 + i * 17);
       }
 
       ctx.restore();
