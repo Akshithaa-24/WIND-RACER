@@ -1,6 +1,6 @@
 # G0061 — Wind Racer
 
-**Stage 1: Project Foundation · Phases 01–14**
+**Stage 1: Project Foundation · Phases 01–15**
 
 Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime theme, responsive high-DPI HTML5 Canvas with a wide **80% canvas-width scrolling racing road**, smooth **free-steering vehicle physics (`WASD` & Arrow keys)** with curb collision boundaries, **Tailwind / Headwind / Crosswind zones**, a **5-level Selection flow** (all unlocked with Environment, Difficulty, and Mission), a **6-vehicle Garage**, **Start Race Countdown (`3 → 2 → 1 → GO!`)**, fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration (`localStorage`), and per-player progress tracking.
 
@@ -38,6 +38,9 @@ Open `http://localhost:8080` in your browser.
 Open `index.html` directly in any modern browser. (Scripts use the global `window.WindRacer` namespace so it works over both `http://` and `file://`.)
 
 ## Features
+- **Level 5: Cosmic Overdrive (Phase 15)**:
+  - Deep space track with **Meteors**, **Laser Gates**, and **Plasma Barriers**.
+  - Extreme wind zones (`1.8×` scale), `340 km/h` overdrive maximum speed, `150 s` race timer, and a **3-Crystal Collection Mission** (`CRYSTALS: X/3`).
 - **Level 4: Frozen Fury (Phase 14)**:
   - Snowy alpine track with **Ice Blocks**, **Snow Banks**, and **Sliding Logs**.
   - Slippery steering (`0.45×` damping), strong winds (`1.55×` scale), `200 km/h` speed cap, `120 s` race timer, and a **2-Shield Collection Mission** (`SHIELD: X/2`).

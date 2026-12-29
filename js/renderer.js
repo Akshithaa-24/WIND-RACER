@@ -594,7 +594,36 @@
         ctx.ellipse(3, 5, w * 0.48, h * 0.46, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        if (obs.kind === 'ice_block') {
+        if (obs.kind === 'meteor') {
+          // Cratered space meteor with glowing ember core
+          ctx.fillStyle = obs.color;
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.min(w, h) * 0.46, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = obs.accent;
+          ctx.beginPath();
+          ctx.arc(-w * 0.1, -h * 0.08, Math.min(w, h) * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (obs.kind === 'laser_gate') {
+          // Glowing crimson laser gate
+          this._roundRect(ctx, -w * 0.5, -h * 0.36, w, h * 0.72, 4);
+          ctx.fillStyle = obs.color;
+          ctx.fill();
+          ctx.fillStyle = obs.accent;
+          ctx.fillRect(-w * 0.44, -3, w * 0.88, 6);
+        } else if (obs.kind === 'plasma_barrier') {
+          // Electric plasma energy barrier
+          this._roundRect(ctx, -w * 0.48, -h * 0.42, w * 0.96, h * 0.84, 8);
+          ctx.fillStyle = obs.color;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = obs.accent;
+          ctx.stroke();
+        } else if (obs.kind === 'ice_block') {
           // Crystalline ice block
           this._roundRect(ctx, -w * 0.46, -h * 0.44, w * 0.92, h * 0.88, 6);
           ctx.fillStyle = obs.color;

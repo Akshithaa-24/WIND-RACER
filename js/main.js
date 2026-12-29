@@ -60,6 +60,7 @@
       collisions: 0,
       nitroActivations: 0,
       shieldCollections: 0,
+      crystalCollections: 0,
       raceTimeLeft: 0,
       missionPassed: false,
       coins: 0,
@@ -640,7 +641,10 @@
     }
 
     function updateHullTag() {
-      if (dom.hitsTag && state.level && state.level.targetShield !== undefined) {
+      if (dom.hitsTag && state.level && state.level.targetCrystals !== undefined) {
+        dom.hitsTag.classList.remove('hidden');
+        dom.hitsTag.textContent = 'CRYSTALS: ' + state.crystalCollections + '/' + state.level.targetCrystals;
+      } else if (dom.hitsTag && state.level && state.level.targetShield !== undefined) {
         dom.hitsTag.classList.remove('hidden');
         dom.hitsTag.textContent = 'SHIELD: ' + state.shieldCollections + '/' + state.level.targetShield;
       } else if (dom.hitsTag && state.level && state.level.targetNitro !== undefined) {
@@ -809,12 +813,16 @@
       state.windZones = windManager.getZones();
       obstacleManager.reset(state.level ? state.level.id : WindRacer.DEFAULT_LEVEL_ID, renderer.viewHeight);
       state.obstacles = obstacleManager.getObstacles();
-      collectibleManager.reset(renderer.viewHeight);
+      collectibleManager.reset(
+        renderer.viewHeight,
+        state.level ? state.level.id : WindRacer.DEFAULT_LEVEL_ID
+      );
       state.collectibles = collectibleManager.getItems();
       state.hull = CFG.OBSTACLES.MAX_HULL;
       state.collisions = 0;
       state.nitroActivations = 0;
       state.shieldCollections = 0;
+      state.crystalCollections = 0;
       state.raceTimeLeft = state.level && state.level.durationSeconds ? state.level.durationSeconds : 0;
       state.missionPassed = false;
       state.coins = 0;
@@ -959,7 +967,10 @@
       fresh.windZones = windManager.getZones();
       obstacleManager.reset(fresh.level ? fresh.level.id : WindRacer.DEFAULT_LEVEL_ID, renderer.viewHeight);
       fresh.obstacles = obstacleManager.getObstacles();
-      collectibleManager.reset(renderer.viewHeight);
+      collectibleManager.reset(
+        renderer.viewHeight,
+        fresh.level ? fresh.level.id : WindRacer.DEFAULT_LEVEL_ID
+      );
       fresh.collectibles = collectibleManager.getItems();
       Object.assign(state, fresh);
       lastHudUpdate = 0;
@@ -1088,7 +1099,8 @@
           state.level && state.level.maxSpeedKmh
             ? state.level.maxSpeedKmh / vCfg.SPEED_TO_KMH
             : vehMaxSpeed;
-        const baseCap = Math.min(vehMaxSpeed, levelCap);
+        const baseCap =
+          state.level && state.level.overdriveSpeed ? levelCap : Math.min(vehMaxSpeed, levelCap);
         const windScale = state.level && state.level.windScale !== undefined ? state.level.windScale : 1;
         const effectiveMaxSpeed = Math.max(260, baseCap + windFx.maxSpeedBonus * windScale + nitroBonus);
         if (ctrl.brake > 0) {
@@ -1210,6 +1222,9 @@
           if (item.kind === 'coin') {
             state.coins += 1;
             state.score += CFG.COLLECTIBLES.COIN_VALUE * (state.powerUps.doubleScore > 0 ? 2 : 1);
+          } else if (item.kind === 'crystal') {
+            state.crystalCollections += 1;
+            state.score += 100 * (state.powerUps.doubleScore > 0 ? 2 : 1);
           } else if (item.kind === 'repair') {
             state.hull = Math.min(CFG.OBSTACLES.MAX_HULL, state.hull + 1);
             updateHullTag();
@@ -1257,11 +1272,19 @@
           }
         }
 
-        // Timed level completion check (Urban Breeze 60s, Desert Escape 75s, Thunder Chase 90s, Frozen Fury 120s)
+        // Timed level completion check (Urban Breeze 60s, Desert Escape 75s, Thunder Chase 90s, Frozen Fury 120s, Cosmic Overdrive 150s)
         if (state.level && state.level.durationSeconds) {
           state.raceTimeLeft = Math.max(0, state.raceTimeLeft - dt);
           if (state.raceTimeLeft <= 0) {
-            if (state.level.targetShield) {
+            if (state.level.targetCrystals) {
+              const passed = state.crystalCollections >= state.level.targetCrystals;
+              finishLevel(
+                passed,
+                passed
+                  ? 'Collected ' + state.crystalCollections + '/' + state.level.targetCrystals + ' Cosmic Crystals!'
+                  : 'Collected ' + state.crystalCollections + '/' + state.level.targetCrystals + ' Cosmic Crystals — needed ' + state.level.targetCrystals + '.'
+              );
+            } else if (state.level.targetShield) {
               const passed = state.shieldCollections >= state.level.targetShield;
               finishLevel(
                 passed,
@@ -1508,7 +1531,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 1 Phase 14 Frozen Fury Level initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 1 Phase 15 Cosmic Overdrive Level initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

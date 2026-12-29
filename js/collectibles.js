@@ -14,13 +14,19 @@
       this.nextId = 1;
       this.powerUpCycle = ['nitro', 'shield', 'magnet', 'repair', 'doubleScore'];
       this.cycleIdx = 0;
-      this.reset(720);
+      this.levelId = 'urban_breeze';
+      this.reset(720, this.levelId);
     }
 
-    reset(viewHeight) {
+    reset(viewHeight, levelId) {
+      this.levelId = levelId || this.levelId || 'urban_breeze';
       this.items = [];
       this.nextId = 1;
       this.cycleIdx = 0;
+      this.powerUpCycle =
+        this.levelId === 'cosmic_overdrive'
+          ? ['crystal', 'nitro', 'crystal', 'shield', 'magnet', 'crystal', 'repair', 'doubleScore']
+          : ['nitro', 'shield', 'magnet', 'repair', 'doubleScore'];
       const h = Math.max(480, Number(viewHeight) || 720);
 
       let y = h * 0.35;

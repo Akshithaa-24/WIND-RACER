@@ -6,7 +6,7 @@
   WindRacer.CONFIG = {
     GAME_ID: 'G0061',
     GAME_TITLE: 'WIND RACER',
-    STAGE_LABEL: 'Stage 1 · Phase 14',
+    STAGE_LABEL: 'Stage 1 · Phase 15',
 
     // Reference logical baseline (rendering scales dynamically to any viewport)
     LOGICAL_WIDTH: 1280,
@@ -58,7 +58,8 @@
         shield: { kind: 'shield', label: 'SHIELD', short: 'S', color: '#0ea5e9', accent: '#e0f2fe', radius: 18 },
         magnet: { kind: 'magnet', label: 'MAGNET', short: 'M', color: '#8b5cf6', accent: '#ede9fe', radius: 18 },
         repair: { kind: 'repair', label: 'REPAIR', short: '+', color: '#10b981', accent: '#d1fae5', radius: 18 },
-        doubleScore: { kind: 'doubleScore', label: '2X', short: '2X', color: '#ec4899', accent: '#fce7f3', radius: 18 }
+        doubleScore: { kind: 'doubleScore', label: '2X', short: '2X', color: '#ec4899', accent: '#fce7f3', radius: 18 },
+        crystal: { kind: 'crystal', label: 'CRYSTAL', short: '◆', color: '#06b6d4', accent: '#cffafe', radius: 18 }
       }
     },
 
@@ -101,6 +102,14 @@
             { kind: 'ice_block', label: 'Ice Block', color: '#7dd3fc', accent: '#f0f9ff', widthRatio: 0.48, height: 44 },
             { kind: 'snow_bank', label: 'Snow Bank', color: '#f8fafc', accent: '#cbd5e1', widthRatio: 0.64, height: 38 },
             { kind: 'sliding_log', label: 'Sliding Log', color: '#78350f', accent: '#d97706', widthRatio: 0.66, height: 28 }
+          ]
+        },
+        cosmic_overdrive: {
+          gapScale: 0.84,
+          types: [
+            { kind: 'meteor', label: 'Meteor', color: '#475569', accent: '#f97316', widthRatio: 0.5, height: 46 },
+            { kind: 'laser_gate', label: 'Laser Gate', color: '#dc2626', accent: '#fecaca', widthRatio: 0.68, height: 24 },
+            { kind: 'plasma_barrier', label: 'Plasma Barrier', color: '#a855f7', accent: '#38bdf8', widthRatio: 0.62, height: 32 }
           ]
         },
         coastal_breeze: {

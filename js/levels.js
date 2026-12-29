@@ -73,16 +73,21 @@
       badgeColor: '#0284c7'
     },
     {
-      id: 'skyline_apex',
+      id: 'cosmic_overdrive',
       number: '05',
-      name: 'SKYLINE APEX',
-      environment: 'Stratosphere Wind Tunnel',
+      name: 'COSMIC OVERDRIVE',
+      environment: 'Deep Space Track (Meteors, Laser Gates & Plasma Barriers)',
       difficulty: 'EXTREME',
-      mission: 'Master all wind zones at peak velocity for 2.0 km.',
+      mission: 'Collect 3 Cosmic Crystals in the 150s race (340 km/h max).',
       unlocked: true,
-      accent: '#ef4444',
-      badgeBg: 'rgba(254, 226, 226, 0.95)',
-      badgeColor: '#b91c1c'
+      durationSeconds: 150,
+      maxSpeedKmh: 340,
+      overdriveSpeed: true,
+      targetCrystals: 3,
+      windScale: 1.8,
+      accent: '#ec4899',
+      badgeBg: 'rgba(252, 231, 243, 0.95)',
+      badgeColor: '#be185d'
     }
   ];
 
