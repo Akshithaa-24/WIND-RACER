@@ -43,6 +43,8 @@
       mode: CFG.STATES.MENU,
       activePanel: CFG.PANELS.NONE,
       launchAfterRegister: false,
+      cameFromLevels: false,
+      countdownRemaining: 0,
       worldTime: 0,
       runTime: 0,
       sessionDistance: 0,
@@ -52,6 +54,7 @@
       cloudShadows: createCloudShadows(),
       streaks: createStreaks(),
       windZones: [],
+      level: WindRacer.getLevelById(WindRacer.DEFAULT_LEVEL_ID),
       vehicle: WindRacer.getVehicleById(WindRacer.DEFAULT_VEHICLE_ID),
       activeWind: {
         active: false,
@@ -107,10 +110,12 @@
 
     const dom = {
       menuOverlay: document.getElementById('menuOverlay'),
+      levelOverlay: document.getElementById('levelOverlay'),
       garageOverlay: document.getElementById('garageOverlay'),
       playerOverlay: document.getElementById('playerOverlay'),
       howToPlayOverlay: document.getElementById('howToPlayOverlay'),
       progressOverlay: document.getElementById('progressOverlay'),
+      countdownOverlay: document.getElementById('countdownOverlay'),
       pauseOverlay: document.getElementById('pauseOverlay'),
       hudBottom: document.getElementById('hudBottom'),
       hudPilot: document.getElementById('hudPilot'),
@@ -130,11 +135,23 @@
       btnPlayers: document.getElementById('btnPlayers'),
       btnPause: document.getElementById('btnPause'),
 
+      // Level Selection modal
+      levelGrid: document.getElementById('levelGrid'),
+      levelActivePill: document.getElementById('levelActivePill'),
+      btnCloseLevels: document.getElementById('btnCloseLevels'),
+      btnNextToGarage: document.getElementById('btnNextToGarage'),
+
       // Garage modal
       garageGrid: document.getElementById('garageGrid'),
       garageActivePill: document.getElementById('garageActivePill'),
       btnCloseGarage: document.getElementById('btnCloseGarage'),
+      btnBackToLevels: document.getElementById('btnBackToLevels'),
       btnPlayFromGarage: document.getElementById('btnPlayFromGarage'),
+
+      // Countdown overlay
+      countdownLevel: document.getElementById('countdownLevel'),
+      countdownNumber: document.getElementById('countdownNumber'),
+      countdownSub: document.getElementById('countdownSub'),
 
       // Player Registration & Switching modal
       playerModalLead: document.getElementById('playerModalLead'),
@@ -320,9 +337,96 @@
       }
     }
 
+    function syncActiveLevel() {
+      const lvlId = profiles.getSelectedLevelId();
+      state.level = WindRacer.getLevelById(lvlId);
+    }
+
     function syncActiveVehicle() {
       const vehId = profiles.getSelectedVehicleId();
       state.vehicle = WindRacer.getVehicleById(vehId);
+    }
+
+    function renderLevelGrid() {
+      const grid = dom.levelGrid;
+      if (!grid) return;
+
+      const levels = WindRacer.LEVELS || [];
+      const activeId = state.level ? state.level.id : WindRacer.DEFAULT_LEVEL_ID;
+      if (dom.levelActivePill && state.level) {
+        dom.levelActivePill.textContent = 'LEVEL ' + state.level.number + ' · ' + state.level.name;
+      }
+
+      while (grid.firstChild) {
+        grid.removeChild(grid.firstChild);
+      }
+
+      for (let i = 0; i < levels.length; i += 1) {
+        const lvl = levels[i];
+        const isSelected = lvl.id === activeId;
+
+        const card = document.createElement('div');
+        card.className = 'level-card' + (isSelected ? ' selected' : '');
+        card.style.borderTopColor = lvl.accent;
+        card.setAttribute('data-level-id', lvl.id);
+
+        const head = document.createElement('div');
+        head.className = 'level-card-head';
+
+        const num = document.createElement('span');
+        num.className = 'level-num';
+        num.textContent = 'LEVEL ' + lvl.number + ' · UNLOCKED';
+
+        const diff = document.createElement('span');
+        diff.className = 'level-diff-badge';
+        diff.style.background = lvl.badgeBg;
+        diff.style.color = lvl.badgeColor;
+        diff.textContent = lvl.difficulty;
+
+        head.appendChild(num);
+        head.appendChild(diff);
+
+        const title = document.createElement('h3');
+        title.className = 'level-name';
+        title.textContent = lvl.name;
+
+        const meta = document.createElement('div');
+        meta.className = 'level-meta-block';
+
+        const envLine = document.createElement('div');
+        const envLbl = document.createElement('span');
+        envLbl.className = 'level-meta-label';
+        envLbl.textContent = 'Environment: ';
+        envLine.appendChild(envLbl);
+        envLine.appendChild(document.createTextNode(lvl.environment));
+
+        const misLine = document.createElement('div');
+        const misLbl = document.createElement('span');
+        misLbl.className = 'level-meta-label';
+        misLbl.textContent = 'Mission: ';
+        misLine.appendChild(misLbl);
+        misLine.appendChild(document.createTextNode(lvl.mission));
+
+        meta.appendChild(envLine);
+        meta.appendChild(misLine);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-vehicle-select';
+        btn.disabled = isSelected;
+        btn.textContent = isSelected ? 'SELECTED' : 'SELECT LEVEL';
+        btn.addEventListener('click', function () {
+          profiles.setSelectedLevel(lvl.id);
+          syncActiveLevel();
+          renderLevelGrid();
+        });
+
+        card.appendChild(head);
+        card.appendChild(title);
+        card.appendChild(meta);
+        card.appendChild(btn);
+        grid.appendChild(card);
+      }
     }
 
     function renderGarageGrid() {
@@ -506,30 +610,48 @@
     }
 
     function syncUI() {
+      syncActiveLevel();
       syncActiveVehicle();
       const isMenu = state.mode === CFG.STATES.MENU;
+      const isCountdown = state.mode === CFG.STATES.COUNTDOWN;
       const isPlaying = state.mode === CFG.STATES.PLAYING;
       const isPaused = state.mode === CFG.STATES.PAUSED;
       const showMainMenu = isMenu && state.activePanel === CFG.PANELS.NONE;
+      const showLevels = isMenu && state.activePanel === CFG.PANELS.LEVELS;
       const showGarage = isMenu && state.activePanel === CFG.PANELS.GARAGE;
       const showPlayers = isMenu && state.activePanel === CFG.PANELS.PLAYERS;
       const showHelp = isMenu && state.activePanel === CFG.PANELS.HOW_TO_PLAY;
       const showProgress = isMenu && state.activePanel === CFG.PANELS.PROGRESS;
 
       dom.menuOverlay.classList.toggle('hidden', !showMainMenu);
+      dom.levelOverlay.classList.toggle('hidden', !showLevels);
       dom.garageOverlay.classList.toggle('hidden', !showGarage);
       dom.playerOverlay.classList.toggle('hidden', !showPlayers);
       dom.howToPlayOverlay.classList.toggle('hidden', !showHelp);
       dom.progressOverlay.classList.toggle('hidden', !showProgress);
+      dom.countdownOverlay.classList.toggle('hidden', !isCountdown);
       dom.pauseOverlay.classList.toggle('hidden', !isPaused);
       dom.hudBottom.classList.toggle('hidden', isMenu);
 
-      dom.hudState.textContent = isMenu ? 'READY' : isPlaying ? 'ACTIVE' : 'PAUSED';
-      dom.btnPause.disabled = isMenu;
+      if (dom.btnBackToLevels) {
+        dom.btnBackToLevels.classList.toggle('hidden', !state.cameFromLevels);
+      }
+
+      dom.hudState.textContent = isMenu
+        ? 'READY'
+        : isCountdown
+          ? 'COUNTDOWN'
+          : isPlaying
+            ? 'ACTIVE'
+            : 'PAUSED';
+      dom.btnPause.disabled = isMenu || isCountdown;
       dom.btnPause.textContent = isPaused ? 'RESUME' : 'PAUSE';
       dom.btnHudPilot.disabled = !isMenu;
 
       updateProgressUI();
+      if (showLevels) {
+        renderLevelGrid();
+      }
       if (showGarage) {
         renderGarageGrid();
       }
@@ -579,6 +701,7 @@
     function launchActivePlayer() {
       clearResetConfirm();
       pendingDeleteId = null;
+      state.cameFromLevels = false;
       windManager.reset(renderer.viewHeight);
       state.windZones = windManager.getZones();
       state.activeWind = {
@@ -601,8 +724,13 @@
       for (let i = 0; i < state.craft.trail.length; i += 1) {
         state.craft.trail[i].normX = 0;
       }
-      profiles.recordLaunch();
-      setMode(CFG.STATES.PLAYING);
+      state.countdownRemaining = CFG.COUNTDOWN_SECONDS + 0.55;
+      if (dom.countdownLevel && state.level && state.vehicle) {
+        dom.countdownLevel.textContent = state.level.name + ' · ' + state.vehicle.name;
+      }
+      if (dom.countdownNumber) dom.countdownNumber.textContent = String(CFG.COUNTDOWN_SECONDS);
+      if (dom.countdownSub) dom.countdownSub.textContent = 'ENGINES READY';
+      setMode(CFG.STATES.COUNTDOWN);
     }
 
     function startGame() {
@@ -614,7 +742,7 @@
         openPanel(CFG.PANELS.PLAYERS, { launchAfterRegister: true });
         return;
       }
-      launchActivePlayer();
+      openPanel(CFG.PANELS.LEVELS);
     }
 
     function handleRegisterSubmit(event) {
@@ -670,6 +798,31 @@
     }
 
     function togglePause() {
+      if (state.mode === CFG.STATES.COUNTDOWN) {
+        state.countdownRemaining -= dt;
+        if (state.countdownRemaining <= 0) {
+          profiles.recordLaunch();
+          setMode(CFG.STATES.PLAYING);
+        } else {
+          const secsLeft = Math.ceil(state.countdownRemaining - 0.55);
+          if (dom.countdownNumber && dom.countdownSub) {
+            if (secsLeft >= 1) {
+              dom.countdownNumber.textContent = String(secsLeft);
+              dom.countdownSub.textContent = secsLeft === 1 ? 'GET SET...' : 'ENGINES READY';
+            } else {
+              dom.countdownNumber.textContent = 'GO!';
+              dom.countdownSub.textContent = 'FULL THROTTLE!';
+            }
+          }
+        }
+        craft.accelerating = false;
+        craft.braking = false;
+        craft.boundaryHit = 0;
+        state.windSpeed = CFG.WIND.IDLE_SPEED;
+        state.scrollDistance += state.windSpeed * 0.35 * dt;
+        return;
+      }
+
       if (state.mode === CFG.STATES.PLAYING) {
         setMode(CFG.STATES.PAUSED);
       } else if (state.mode === CFG.STATES.PAUSED) {
@@ -725,6 +878,31 @@
       const craft = state.craft;
 
       state.worldTime += dt;
+
+      if (state.mode === CFG.STATES.COUNTDOWN) {
+        state.countdownRemaining -= dt;
+        if (state.countdownRemaining <= 0) {
+          profiles.recordLaunch();
+          setMode(CFG.STATES.PLAYING);
+        } else {
+          const secsLeft = Math.ceil(state.countdownRemaining - 0.55);
+          if (dom.countdownNumber && dom.countdownSub) {
+            if (secsLeft >= 1) {
+              dom.countdownNumber.textContent = String(secsLeft);
+              dom.countdownSub.textContent = secsLeft === 1 ? 'GET SET...' : 'ENGINES READY';
+            } else {
+              dom.countdownNumber.textContent = 'GO!';
+              dom.countdownSub.textContent = 'FULL THROTTLE!';
+            }
+          }
+        }
+        craft.accelerating = false;
+        craft.braking = false;
+        craft.boundaryHit = 0;
+        state.windSpeed = CFG.WIND.IDLE_SPEED;
+        state.scrollDistance += state.windSpeed * 0.35 * dt;
+        return;
+      }
 
       if (state.mode === CFG.STATES.PLAYING) {
         const ctrl = input.getState();
@@ -913,6 +1091,7 @@
     // Main Menu buttons
     dom.btnStart.addEventListener('click', startGame);
     dom.btnGarage.addEventListener('click', function () {
+      state.cameFromLevels = false;
       openPanel(CFG.PANELS.GARAGE);
     });
     dom.btnHowToPlay.addEventListener('click', function () {
@@ -930,11 +1109,31 @@
       }
     });
 
+    // Level Selection modal
+    dom.btnCloseLevels.addEventListener('click', closePanel);
+    dom.btnNextToGarage.addEventListener('click', function () {
+      state.cameFromLevels = true;
+      openPanel(CFG.PANELS.GARAGE);
+    });
+    dom.levelOverlay.addEventListener('click', function (event) {
+      if (event.target === dom.levelOverlay) closePanel();
+    });
+
     // Vehicle Garage modal
-    dom.btnCloseGarage.addEventListener('click', closePanel);
-    dom.btnPlayFromGarage.addEventListener('click', startGame);
+    dom.btnCloseGarage.addEventListener('click', function () {
+      state.cameFromLevels = false;
+      closePanel();
+    });
+    dom.btnBackToLevels.addEventListener('click', function () {
+      state.cameFromLevels = false;
+      openPanel(CFG.PANELS.LEVELS);
+    });
+    dom.btnPlayFromGarage.addEventListener('click', launchActivePlayer);
     dom.garageOverlay.addEventListener('click', function (event) {
-      if (event.target === dom.garageOverlay) closePanel();
+      if (event.target === dom.garageOverlay) {
+        state.cameFromLevels = false;
+        closePanel();
+      }
     });
 
     // Player Registration & Switching modal
@@ -1026,7 +1225,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 1 Phase 07 Vehicle Garage initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 1 Phase 08 Level Selection initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

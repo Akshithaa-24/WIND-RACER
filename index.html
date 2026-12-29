@@ -71,7 +71,7 @@
             </svg>
           </div>
 
-          <p class="eyebrow">G0061 · STAGE 1 · PHASE 07</p>
+          <p class="eyebrow">G0061 · STAGE 1 · PHASE 08</p>
           <h1 class="main-title">WIND <span>RACER</span></h1>
           <p class="subtitle">
             Ride the bright alpine tailwinds. Register your pilot profile, track your flights, and soar.
@@ -111,6 +111,29 @@
         </div>
       </section>
 
+      <!-- Level Selection Modal (shown before Vehicle Selection) -->
+      <section class="overlay hidden" id="levelOverlay" role="dialog" aria-modal="true" aria-labelledby="levelTitle">
+        <div class="modal-card level-modal">
+          <div class="modal-header-row">
+            <div>
+              <p class="eyebrow">STEP 1 OF 2 · ALL 5 LEVELS UNLOCKED</p>
+              <h2 id="levelTitle">SELECT <span>LEVEL</span></h2>
+            </div>
+            <div class="garage-active-pill" id="levelActivePill">LEVEL 01 · COASTAL BREEZE</div>
+          </div>
+          <p class="modal-lead">
+            Inspect each course's environment, difficulty, and mission before choosing your vehicle.
+          </p>
+
+          <div class="level-grid" id="levelGrid" aria-label="Available racing levels"></div>
+
+          <div class="modal-actions space-between">
+            <button type="button" class="btn-secondary" id="btnCloseLevels">BACK TO MENU</button>
+            <button type="button" class="btn-primary" id="btnNextToGarage">SELECT VEHICLE →</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Vehicle Garage Modal -->
       <section class="overlay hidden" id="garageOverlay" role="dialog" aria-modal="true" aria-labelledby="garageTitle">
         <div class="modal-card garage-modal">
@@ -128,8 +151,11 @@
           <div class="garage-grid" id="garageGrid" aria-label="Available vehicles"></div>
 
           <div class="modal-actions space-between">
-            <button type="button" class="btn-secondary" id="btnCloseGarage">BACK TO MENU</button>
-            <button type="button" class="btn-primary" id="btnPlayFromGarage">START GAME</button>
+            <div class="actions-inline">
+              <button type="button" class="btn-secondary" id="btnCloseGarage">BACK TO MENU</button>
+              <button type="button" class="btn-secondary hidden" id="btnBackToLevels">← LEVELS</button>
+            </div>
+            <button type="button" class="btn-primary" id="btnPlayFromGarage">START RACE</button>
           </div>
         </div>
       </section>
@@ -280,6 +306,15 @@
         </div>
       </section>
 
+      <!-- Start Race Countdown Overlay -->
+      <section class="overlay countdown-overlay hidden" id="countdownOverlay" aria-label="Race start countdown">
+        <div class="countdown-box">
+          <p class="countdown-level" id="countdownLevel">COASTAL BREEZE · THUNDER GT</p>
+          <div class="countdown-number" id="countdownNumber">3</div>
+          <p class="countdown-sub" id="countdownSub">ENGINES READY</p>
+        </div>
+      </section>
+
       <!-- Pause Overlay -->
       <section class="overlay hidden" id="pauseOverlay" aria-label="Pause menu">
         <div class="menu-card compact">
@@ -317,6 +352,7 @@
 
   <!-- Ordered scripts (global namespace for both HTTP and file:// compatibility) -->
   <script src="js/config.js"></script>
+  <script src="js/levels.js"></script>
   <script src="js/vehicles.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/input.js"></script>

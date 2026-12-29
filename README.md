@@ -1,8 +1,8 @@
 # G0061 — Wind Racer
 
-**Stage 1: Project Foundation · Phases 01–07**
+**Stage 1: Project Foundation · Phases 01–08**
 
-Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime theme, responsive high-DPI HTML5 Canvas with a wide **80% canvas-width scrolling racing road**, smooth **free-steering vehicle physics (`WASD` & Arrow keys)** with curb collision boundaries, **Tailwind / Headwind / Crosswind zones** with animated coloured direction arrows, a **6-vehicle Garage** (all unlocked with unique shapes, colours, speeds, and handling), fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration (`localStorage`), and per-player progress tracking.
+Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime theme, responsive high-DPI HTML5 Canvas with a wide **80% canvas-width scrolling racing road**, smooth **free-steering vehicle physics (`WASD` & Arrow keys)** with curb collision boundaries, **Tailwind / Headwind / Crosswind zones**, a **5-level Selection flow** (all unlocked with Environment, Difficulty, and Mission), a **6-vehicle Garage**, **Start Race Countdown (`3 → 2 → 1 → GO!`)**, fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration (`localStorage`), and per-player progress tracking.
 
 ## Project Structure
 
@@ -13,6 +13,7 @@ WIND-RACER/
 │   └── style.css       # Light-themed responsive styling and frosted UI cards
 ├── js/
 │   ├── config.js       # Game constants, vehicle physics, palette & storage keys
+│   ├── levels.js       # 5 unlocked racing levels (environment, difficulty, mission)
 │   ├── vehicles.js     # 6 unlocked vehicles (shapes, colours, speed & handling)
 │   ├── storage.js      # Multi-profile localStorage store & legacy v1 migration
 │   ├── input.js        # Continuous WASD + Arrow key controller with safe clearing
@@ -35,6 +36,9 @@ Open `http://localhost:8080` in your browser.
 Open `index.html` directly in any modern browser. (Scripts use the global `window.WindRacer` namespace so it works over both `http://` and `file://`.)
 
 ## Features
+- **Level Selection & Start Race Countdown (Phase 08)**:
+  - 5 unlocked racing levels (**COASTAL BREEZE**, **ALPINE PASS**, **DESERT MIRAGE**, **STORM CORRIDOR**, **SKYLINE APEX**) showing Environment, Difficulty badge, and Mission before vehicle selection.
+  - Guided **Level Selection → Vehicle Garage → `3 · 2 · 1 · GO!` Countdown → Active Race** navigation flow, with per-profile level persistence.
 - **Vehicle Garage (Phase 07)**:
   - All 6 vehicles unlocked from the start: **THUNDER GT**, **RED PHANTOM**, **DESERT PHANTOM**, **DESERT BEAST**, **SHADOW X**, and **CYBER VOLT**.
   - Each vehicle has its own Canvas silhouette, colour palette, slipstream ribbon colours, top speed, acceleration, and steering/handling profile.

@@ -104,6 +104,10 @@
         typeof raw.selectedVehicleId === 'string' && raw.selectedVehicleId
           ? raw.selectedVehicleId
           : WindRacer.DEFAULT_VEHICLE_ID || 'thunder_gt',
+      selectedLevelId:
+        typeof raw.selectedLevelId === 'string' && raw.selectedLevelId
+          ? raw.selectedLevelId
+          : WindRacer.DEFAULT_LEVEL_ID || 'coastal_breeze',
       progress: mergeProgress(raw.progress)
     };
   }
@@ -118,6 +122,7 @@
       this.state = {
         activePlayerId: null,
         fallbackVehicleId: WindRacer.DEFAULT_VEHICLE_ID || 'thunder_gt',
+        fallbackLevelId: WindRacer.DEFAULT_LEVEL_ID || 'coastal_breeze',
         profiles: []
       };
       this.legacyProgress = null;
@@ -204,6 +209,27 @@
       return id;
     }
 
+    getSelectedLevelId() {
+      const active = this.getActivePlayer();
+      if (active && active.selectedLevelId) {
+        return active.selectedLevelId;
+      }
+      return this.state.fallbackLevelId || WindRacer.DEFAULT_LEVEL_ID || 'coastal_breeze';
+    }
+
+    setSelectedLevel(levelId) {
+      const lvl = WindRacer.getLevelById ? WindRacer.getLevelById(levelId) : null;
+      const id = lvl ? lvl.id : WindRacer.DEFAULT_LEVEL_ID || 'coastal_breeze';
+      const active = this.getActivePlayer();
+      if (active) {
+        active.selectedLevelId = id;
+        this._save();
+      } else {
+        this.state.fallbackLevelId = id;
+      }
+      return id;
+    }
+
     get() {
       const active = this.getActivePlayer();
       return active ? active.progress : createDefaultProgress();
@@ -257,6 +283,7 @@
         createdAt: now,
         lastPlayedAt: now,
         selectedVehicleId: this.state.fallbackVehicleId || WindRacer.DEFAULT_VEHICLE_ID || 'thunder_gt',
+        selectedLevelId: this.state.fallbackLevelId || WindRacer.DEFAULT_LEVEL_ID || 'coastal_breeze',
         progress: initialProgress
       };
 
