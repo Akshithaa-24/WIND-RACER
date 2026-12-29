@@ -203,6 +203,7 @@
       this._drawRoadSurface(ctx, H, state);
       this._drawCurbsAndGuardrails(ctx, H, state);
       this._drawRoadMarkings(ctx, H, state);
+      this._drawWindZones(ctx, H, state);
 
       // 3. Scenic landmarks anchored inside left & right shoulders
       this._drawRoadsideProps(ctx, H, state);
@@ -368,6 +369,130 @@
           ctx.stroke();
         }
       }
+      ctx.restore();
+    }
+
+    _drawWindZones(ctx, H, state) {
+      const zones = state.windZones;
+      if (!zones || zones.length === 0) return;
+
+      const r = this.road;
+      const roadLeft = r.left + r.curbWidth;
+      const innerW = Math.max(1, r.width - r.curbWidth * 2);
+      const activeId = state.activeWind && state.activeWind.active ? state.activeWind.id : null;
+
+      for (let i = 0; i < zones.length; i += 1) {
+        const z = zones[i];
+        if (z.y + z.height < -40 || z.y > H + 40) continue;
+
+        const def = z.def;
+        const zx = roadLeft + z.xStartNorm * innerW;
+        const zw = Math.max(40, (z.xEndNorm - z.xStartNorm) * innerW);
+        const zy = z.y;
+        const zh = z.height;
+        const isActive = activeId === z.id;
+
+        ctx.save();
+        this._roundRect(ctx, zx + 3, zy, zw - 6, zh, 14);
+        ctx.fillStyle = def.fill;
+        ctx.fill();
+
+        // Crisp border glows brighter when player is inside the zone
+        ctx.lineWidth = isActive ? 3.5 : 2;
+        ctx.strokeStyle = def.border;
+        ctx.stroke();
+
+        // Clip animated direction arrows neatly inside the zone bounds
+        ctx.clip();
+
+        this._drawZoneArrows(ctx, zx + 3, zy, zw - 6, zh, def, state.worldTime, isActive);
+
+        // Compact colour-coded pill badge at top of zone
+        const badgeText = def.label;
+        ctx.font = '800 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        const badgeW = Math.min(zw - 20, 128);
+        const badgeH = 22;
+        const badgeX = zx + (zw - badgeW) * 0.5;
+        const badgeY = zy + 10;
+
+        this._roundRect(ctx, badgeX, badgeY, badgeW, badgeH, 11);
+        ctx.fillStyle = def.badgeBg;
+        ctx.fill();
+
+        ctx.fillStyle = def.text;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeText, badgeX + badgeW * 0.5, badgeY + badgeH * 0.5 + 0.5);
+
+        ctx.restore();
+      }
+    }
+
+    _drawZoneArrows(ctx, x, y, w, h, def, worldTime, isActive) {
+      ctx.save();
+      ctx.strokeStyle = def.arrow;
+      ctx.lineWidth = isActive ? 4.4 : 3.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.globalAlpha = isActive ? 0.96 : 0.72;
+
+      const spacingX = Math.max(54, Math.min(96, w / 3));
+      const spacingY = 56;
+      const anim = worldTime * 115;
+
+      if (def.dirY !== 0) {
+        // Vertical arrows (UP for Tailwind, DOWN for Headwind)
+        const cols = Math.max(1, Math.floor(w / spacingX));
+        const colW = w / cols;
+        const size = Math.min(20, colW * 0.28);
+        const scroll = ((anim * def.dirY) % spacingY + spacingY) % spacingY;
+
+        for (let c = 0; c < cols; c += 1) {
+          const cx = x + colW * (c + 0.5);
+          for (let ry = y - spacingY + scroll; ry < y + h + spacingY; ry += spacingY) {
+            ctx.beginPath();
+            if (def.dirY < 0) {
+              // UP chevron (Tailwind)
+              ctx.moveTo(cx - size, ry + size * 0.6);
+              ctx.lineTo(cx, ry - size * 0.5);
+              ctx.lineTo(cx + size, ry + size * 0.6);
+            } else {
+              // DOWN chevron (Headwind)
+              ctx.moveTo(cx - size, ry - size * 0.5);
+              ctx.lineTo(cx, ry + size * 0.6);
+              ctx.lineTo(cx + size, ry - size * 0.5);
+            }
+            ctx.stroke();
+          }
+        }
+      } else if (def.dirX !== 0) {
+        // Horizontal arrows (LEFT or RIGHT for Crosswinds)
+        const rows = Math.max(2, Math.floor((h - 32) / spacingY));
+        const rowH = (h - 24) / rows;
+        const size = 15;
+        const hStep = 64;
+        const scroll = ((anim * def.dirX) % hStep + hStep) % hStep;
+
+        for (let rIdx = 0; rIdx < rows; rIdx += 1) {
+          const cy = y + 32 + rowH * (rIdx + 0.5);
+          for (let rx = x - hStep + scroll; rx < x + w + hStep; rx += hStep) {
+            ctx.beginPath();
+            if (def.dirX > 0) {
+              // RIGHT chevron
+              ctx.moveTo(rx - size * 0.5, cy - size * 0.75);
+              ctx.lineTo(rx + size * 0.65, cy);
+              ctx.lineTo(rx - size * 0.5, cy + size * 0.75);
+            } else {
+              // LEFT chevron
+              ctx.moveTo(rx + size * 0.5, cy - size * 0.75);
+              ctx.lineTo(rx - size * 0.65, cy);
+              ctx.lineTo(rx + size * 0.5, cy + size * 0.75);
+            }
+            ctx.stroke();
+          }
+        }
+      }
+
       ctx.restore();
     }
 
@@ -664,6 +789,20 @@
       ctx.ellipse(6, 10, 26, 44, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      // Subtle active wind aura ring around craft when inside a wind zone
+      if (state.activeWind && state.activeWind.active && state.mode === this.cfg.STATES.PLAYING) {
+        const zDef = this.cfg.WIND_ZONES.TYPES[state.activeWind.type];
+        if (zDef) {
+          ctx.save();
+          ctx.strokeStyle = zDef.border;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 42 + Math.sin(state.worldTime * 14) * 3, 52, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
       // Rear tailwind boost plume scales with live speed & throttle
       const flicker = 0.85 + Math.sin(state.worldTime * 38) * 0.15;
       const baseJet =
@@ -764,11 +903,12 @@
       const panelX = Math.max(16, this.road.left + 14);
       const panelY = 76;
       const panelW = Math.min(296, Math.max(230, this.viewWidth - 32));
-      const panelH = 182;
+      const panelH = 199;
       const roadPct = ((this.road.width / this.viewWidth) * 100).toFixed(0);
       const kmh = Math.round(state.craft.speed * this.cfg.VEHICLE.SPEED_TO_KMH);
       const boundLabel =
         state.craft.boundaryHit < 0 ? 'LEFT CURB' : state.craft.boundaryHit > 0 ? 'RIGHT CURB' : 'CLEAR';
+      const windLabel = state.activeWind && state.activeWind.active ? state.activeWind.shortLabel : 'CALM';
 
       ctx.save();
       ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
@@ -780,7 +920,7 @@
 
       ctx.font = '800 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.fillStyle = '#0284c7';
-      ctx.fillText(this.cfg.GAME_ID + ' · VEHICLE & ROAD TELEMETRY', panelX + 14, panelY + 24);
+      ctx.fillText(this.cfg.GAME_ID + ' · WIND & ROAD TELEMETRY', panelX + 14, panelY + 24);
 
       ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.fillStyle = this.cfg.COLORS.HUD_TEXT;
@@ -788,6 +928,7 @@
         'MODE   : ' + state.mode,
         'FPS    : ' + Math.round(telemetry.fps) + '  (' + telemetry.frameTimeMs.toFixed(1) + ' ms)',
         'SPEED  : ' + kmh + ' km/h (' + Math.round(state.craft.speed) + ' px/s)',
+        'WIND   : ' + windLabel,
         'STEER  : x=' + state.craft.normX.toFixed(2) + ' vx=' + state.craft.steerVel.toFixed(2),
         'BOUND  : ' + boundLabel,
         'CANVAS : ' + this.viewWidth + ' × ' + this.viewHeight,

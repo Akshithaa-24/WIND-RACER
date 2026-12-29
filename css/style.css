@@ -972,6 +972,7 @@ kbd {
   justify-content: center;
 }
 
+.wind-tag,
 .speed-tag,
 .runtime-tag {
   padding: 7px 14px;
@@ -986,6 +987,36 @@ kbd {
   letter-spacing: 0.08em;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
+}
+
+.wind-tag {
+  min-width: 132px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.wind-tag.wind-tailwind {
+  color: #065f46;
+  background: rgba(209, 250, 229, 0.92);
+  border-color: rgba(16, 185, 129, 0.55);
+}
+
+.wind-tag.wind-headwind {
+  color: #9f1239;
+  background: rgba(255, 228, 230, 0.92);
+  border-color: rgba(244, 63, 94, 0.55);
+}
+
+.wind-tag.wind-crosswind-left {
+  color: #92400e;
+  background: rgba(254, 243, 199, 0.94);
+  border-color: rgba(245, 158, 11, 0.58);
+}
+
+.wind-tag.wind-crosswind-right {
+  color: #5b21b6;
+  background: rgba(237, 233, 254, 0.94);
+  border-color: rgba(139, 92, 246, 0.58);
 }
 
 .speed-tag {

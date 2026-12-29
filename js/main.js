@@ -51,6 +51,17 @@
       showDebug: false,
       cloudShadows: createCloudShadows(),
       streaks: createStreaks(),
+      windZones: [],
+      activeWind: {
+        active: false,
+        id: null,
+        type: 'NONE',
+        label: 'CALM AIR',
+        shortLabel: 'CALM',
+        speedAccel: 0,
+        maxSpeedBonus: 0,
+        lateralForce: 0
+      },
       craft: {
         normX: 0,
         steerVel: 0,
@@ -104,6 +115,7 @@
       btnHudPilot: document.getElementById('btnHudPilot'),
       hudState: document.getElementById('hudState'),
       hudFps: document.getElementById('hudFps'),
+      windTag: document.getElementById('windTag'),
       speedTag: document.getElementById('speedTag'),
       runtimeTag: document.getElementById('runtimeTag'),
       menuRankSummary: document.getElementById('menuRankSummary'),
@@ -158,6 +170,8 @@
     const renderer = new WindRacer.Renderer(canvas);
     const profiles = new WindRacer.ProfileStore();
     const input = new WindRacer.InputController();
+    const windManager = new WindRacer.WindZoneManager();
+    state.windZones = windManager.getZones();
     input.attach();
     let lastHudUpdate = 0;
     let confirmResetArmed = false;
@@ -351,6 +365,28 @@
         : 'Register a new pilot or switch to a returning profile. All stats are saved locally in your browser.';
     }
 
+    function updateWindTag() {
+      if (!dom.windTag) return;
+      const w = state.activeWind;
+      const isPlaying = state.mode === CFG.STATES.PLAYING;
+      dom.windTag.classList.remove(
+        'wind-tailwind',
+        'wind-headwind',
+        'wind-crosswind-left',
+        'wind-crosswind-right'
+      );
+
+      if (isPlaying && w && w.active) {
+        dom.windTag.textContent = w.shortLabel;
+        if (w.type === 'TAILWIND') dom.windTag.classList.add('wind-tailwind');
+        else if (w.type === 'HEADWIND') dom.windTag.classList.add('wind-headwind');
+        else if (w.type === 'CROSSWIND_LEFT') dom.windTag.classList.add('wind-crosswind-left');
+        else if (w.type === 'CROSSWIND_RIGHT') dom.windTag.classList.add('wind-crosswind-right');
+      } else {
+        dom.windTag.textContent = 'WIND: CALM';
+      }
+    }
+
     function updateSpeedTag() {
       if (!dom.speedTag) return;
       const kmh = Math.round(state.craft.speed * CFG.VEHICLE.SPEED_TO_KMH);
@@ -392,6 +428,7 @@
       if (showPlayers) {
         renderProfileList();
       }
+      updateWindTag();
       updateSpeedTag();
       updateRuntimeTag();
     }
@@ -434,6 +471,18 @@
     function launchActivePlayer() {
       clearResetConfirm();
       pendingDeleteId = null;
+      windManager.reset(renderer.viewHeight);
+      state.windZones = windManager.getZones();
+      state.activeWind = {
+        active: false,
+        id: null,
+        type: 'NONE',
+        label: 'CALM AIR',
+        shortLabel: 'CALM',
+        speedAccel: 0,
+        maxSpeedBonus: 0,
+        lateralForce: 0
+      };
       state.craft.normX = 0;
       state.craft.steerVel = 0;
       state.craft.speed = CFG.VEHICLE.LAUNCH_SPEED;
@@ -528,6 +577,8 @@
       const showDebug = state.showDebug;
       const fresh = createInitialState();
       fresh.showDebug = showDebug;
+      windManager.reset(renderer.viewHeight);
+      fresh.windZones = windManager.getZones();
       Object.assign(state, fresh);
       lastHudUpdate = 0;
       loop.setPaused(false);
@@ -569,32 +620,62 @@
 
       if (state.mode === CFG.STATES.PLAYING) {
         const ctrl = input.getState();
+        const roadBounds = renderer.getRoadBounds();
+        const metrics = renderer.getVehicleMetrics();
+        const craftX = metrics.centerX + craft.normX * metrics.usableHalfW;
+        const craftY = metrics.y;
+
+        // Evaluate active wind zone beneath vehicle
+        const windFx = windManager.getEffectAt(craftX, craftY, roadBounds);
+        state.activeWind = windFx;
+
         craft.accelerating = ctrl.throttle > 0 && ctrl.brake === 0;
         craft.braking = ctrl.brake > 0;
 
-        // 1. Smooth longitudinal acceleration, braking & coast drag
+        // 1. Smooth longitudinal acceleration, braking, coast drag & wind speed force
+        const effectiveMaxSpeed = Math.max(260, vCfg.MAX_SPEED + windFx.maxSpeedBonus);
         if (ctrl.brake > 0) {
           craft.speed -= vCfg.BRAKE_RATE * dt;
         } else if (ctrl.throttle > 0) {
-          craft.speed += vCfg.ACCEL_RATE * dt;
+          if (craft.speed < effectiveMaxSpeed) {
+            craft.speed = Math.min(effectiveMaxSpeed, craft.speed + vCfg.ACCEL_RATE * dt);
+          }
         } else {
-          // Gentle aerodynamic drag slows smoothly toward 0
           if (craft.speed > 0) {
             craft.speed = Math.max(0, craft.speed - vCfg.COAST_DRAG * dt);
           }
         }
-        craft.speed = Math.max(vCfg.MIN_SPEED, Math.min(vCfg.MAX_SPEED, craft.speed));
 
-        // 2. Smooth free lateral steering (zero lane snapping)
-        const speedNorm = craft.speed / vCfg.MAX_SPEED;
+        // Apply active wind zone push / resistance smoothly
+        if (windFx.speedAccel !== 0) {
+          craft.speed += windFx.speedAccel * dt;
+        }
+
+        // Clamp lower bound strictly to 0; decay smoothly above effectiveMaxSpeed (no runaway!)
+        if (craft.speed < vCfg.MIN_SPEED) {
+          craft.speed = vCfg.MIN_SPEED;
+        } else if (craft.speed > effectiveMaxSpeed) {
+          if (windFx.type === 'TAILWIND') {
+            craft.speed = effectiveMaxSpeed;
+          } else {
+            craft.speed = Math.max(effectiveMaxSpeed, craft.speed - 320 * dt);
+          }
+        }
+
+        // 2. Smooth free lateral steering (zero lane snapping) + crosswind drift
+        const speedNorm = Math.min(1, craft.speed / vCfg.MAX_SPEED);
         const steerScale = 0.58 + 0.42 * speedNorm;
         if (ctrl.steer !== 0) {
           craft.steerVel += ctrl.steer * vCfg.STEER_ACCEL * steerScale * dt;
         } else {
-          // Crisp damping brings lateral drift smoothly back to 0 when released
           const damp = Math.exp(-vCfg.STEER_DAMPING * dt);
           craft.steerVel *= damp;
           if (Math.abs(craft.steerVel) < 0.004) craft.steerVel = 0;
+        }
+
+        // Crosswind sideways gust push (player can smoothly counter-steer against it!)
+        if (windFx.lateralForce !== 0) {
+          craft.steerVel += windFx.lateralForce * dt;
         }
 
         const maxSteerV = vCfg.MAX_STEER_VEL * steerScale;
@@ -611,7 +692,7 @@
           if (craft.steerVel < 0) {
             craft.steerVel = -craft.steerVel * vCfg.BOUNDARY_BOUNCE;
           }
-          if (ctrl.steer < 0 && craft.speed > 0) {
+          if ((ctrl.steer < 0 || windFx.lateralForce < 0) && craft.speed > 0) {
             craft.speed = Math.max(0, craft.speed - vCfg.BOUNDARY_SCRUB_RATE * dt);
           }
         } else if (craft.normX > 1) {
@@ -620,7 +701,7 @@
           if (craft.steerVel > 0) {
             craft.steerVel = -craft.steerVel * vCfg.BOUNDARY_BOUNCE;
           }
-          if (ctrl.steer > 0 && craft.speed > 0) {
+          if ((ctrl.steer > 0 || windFx.lateralForce > 0) && craft.speed > 0) {
             craft.speed = Math.max(0, craft.speed - vCfg.BOUNDARY_SCRUB_RATE * dt);
           }
         }
@@ -634,11 +715,25 @@
         state.windSpeed = craft.speed;
         state.runTime += dt;
         state.sessionDistance += craft.speed * dt * 0.08;
+
+        // Scroll & spawn wind zones cleanly along the road
+        windManager.update(dt, state.windSpeed, renderer.viewHeight);
+        state.windZones = windManager.getZones();
       } else {
         // Gentle idle showcase glide on Main Menu
         craft.accelerating = false;
         craft.braking = false;
         craft.boundaryHit = 0;
+        state.activeWind = {
+          active: false,
+          id: null,
+          type: 'NONE',
+          label: 'CALM AIR',
+          shortLabel: 'CALM',
+          speedAccel: 0,
+          maxSpeedBonus: 0,
+          lateralForce: 0
+        };
         craft.speed += (CFG.WIND.IDLE_SPEED - craft.speed) * Math.min(1, dt * 3.5);
         state.windSpeed = craft.speed;
 
@@ -646,6 +741,9 @@
         craft.normX = Math.sin(state.worldTime * 0.65) * 0.09;
         craft.steerVel = (craft.normX - prevX) / Math.max(0.001, dt);
         craft.bank = Math.max(-0.14, Math.min(0.14, craft.steerVel * 0.25));
+
+        windManager.update(dt, state.windSpeed * 0.55, renderer.viewHeight);
+        state.windZones = windManager.getZones();
       }
 
       state.scrollDistance += state.windSpeed * dt;
@@ -687,6 +785,7 @@
         const now = performance.now();
         if (now - lastHudUpdate > 100) {
           dom.hudFps.textContent = String(Math.round(telemetry.fps));
+          updateWindTag();
           updateSpeedTag();
           updateRuntimeTag();
           lastHudUpdate = now;
@@ -800,7 +899,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 1 Phase 05 Vehicle Controls initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 1 Phase 06 Wind Zone Mechanics initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

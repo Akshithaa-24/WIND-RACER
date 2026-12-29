@@ -1,8 +1,8 @@
 # G0061 — Wind Racer
 
-**Stage 1: Project Foundation · Phases 01–05**
+**Stage 1: Project Foundation · Phases 01–06**
 
-Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime theme, responsive high-DPI HTML5 Canvas with a wide **80% canvas-width scrolling racing road**, smooth **free-steering vehicle physics (`WASD` & Arrow keys)** with curb collision boundaries, fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration (`localStorage`), and per-player progress tracking.
+Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime theme, responsive high-DPI HTML5 Canvas with a wide **80% canvas-width scrolling racing road**, smooth **free-steering vehicle physics (`WASD` & Arrow keys)** with curb collision boundaries, **Tailwind / Headwind / Crosswind zones** with animated coloured direction arrows, fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration (`localStorage`), and per-player progress tracking.
 
 ## Project Structure
 
@@ -15,6 +15,7 @@ WIND-RACER/
 │   ├── config.js       # Game constants, vehicle physics, palette & storage keys
 │   ├── storage.js      # Multi-profile localStorage store & legacy v1 migration
 │   ├── input.js        # Continuous WASD + Arrow key controller with safe clearing
+│   ├── windZones.js    # Tailwind, Headwind & Crosswind zone spawner + physics forces
 │   ├── gameLoop.js     # Fixed-timestep requestAnimationFrame loop + FPS telemetry
 │   ├── renderer.js     # DPR-scaled HTML5 Canvas 2D renderer & sky backdrop
 │   └── main.js         # State manager, registration/switching & keyboard controls
@@ -33,6 +34,11 @@ Open `http://localhost:8080` in your browser.
 Open `index.html` directly in any modern browser. (Scripts use the global `window.WindRacer` namespace so it works over both `http://` and `file://`.)
 
 ## Features
+- **Wind Zone Mechanics (Phase 06)**:
+  - **Tailwind ↑** (emerald) boosts speed and raises top speed up to `282 km/h`.
+  - **Headwind ↓** (coral) applies opposing drag and lowers effective top speed.
+  - **Crosswind ←** (amber) & **Crosswind →** (violet) push the craft sideways while allowing smooth counter-steering inside curb boundaries.
+  - Live colour-coded `WIND` indicator chip in the bottom HUD and active zone readout in `T` telemetry.
 - **Vehicle Movement & Physics (Phase 05)**:
   - Smooth acceleration (`W` / `↑`), braking with tail-light glow (`S` / `↓`), aerodynamic coast drag, and free lateral steering without lane snapping (`A` / `D` or `←` / `→`).
   - Live `SPEED` chip (`km/h`) in the bottom HUD and boost/brake plume feedback.

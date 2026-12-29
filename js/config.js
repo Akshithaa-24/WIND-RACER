@@ -6,7 +6,7 @@
   WindRacer.CONFIG = {
     GAME_ID: 'G0061',
     GAME_TITLE: 'WIND RACER',
-    STAGE_LABEL: 'Stage 1 · Phase 05',
+    STAGE_LABEL: 'Stage 1 · Phase 06',
 
     // Reference logical baseline (rendering scales dynamically to any viewport)
     LOGICAL_WIDTH: 1280,
@@ -36,6 +36,76 @@
       STREAK_COUNT: 34,
       CLOUD_SHADOW_COUNT: 4,
       RIBBON_SEGMENTS: 20
+    },
+
+    // Wind zone mechanics (Phase 06)
+    WIND_ZONES: {
+      SPAWN_GAP_MIN: 240,
+      SPAWN_GAP_MAX: 380,
+      HEIGHT_MIN: 230,
+      HEIGHT_MAX: 340,
+      TYPES: {
+        TAILWIND: {
+          id: 'TAILWIND',
+          label: 'TAILWIND ↑',
+          shortLabel: 'TAILWIND ↑',
+          dirX: 0,
+          dirY: -1,
+          speedAccel: 300,
+          maxSpeedBonus: 160, // Boosts top speed cap up to 940 px/s (~282 km/h)
+          lateralForce: 0,
+          fill: 'rgba(16, 185, 129, 0.24)',
+          border: 'rgba(16, 185, 129, 0.78)',
+          arrow: 'rgba(209, 250, 229, 0.94)',
+          text: '#ecfdf5',
+          badgeBg: 'rgba(5, 150, 105, 0.90)'
+        },
+        HEADWIND: {
+          id: 'HEADWIND',
+          label: 'HEADWIND ↓',
+          shortLabel: 'HEADWIND ↓',
+          dirX: 0,
+          dirY: 1,
+          speedAccel: -320,
+          maxSpeedBonus: -190, // Caps speed down to 590 px/s (~177 km/h) inside headwind
+          lateralForce: 0,
+          fill: 'rgba(244, 63, 94, 0.23)',
+          border: 'rgba(244, 63, 94, 0.78)',
+          arrow: 'rgba(255, 228, 230, 0.94)',
+          text: '#fff1f2',
+          badgeBg: 'rgba(225, 29, 72, 0.90)'
+        },
+        CROSSWIND_LEFT: {
+          id: 'CROSSWIND_LEFT',
+          label: 'CROSSWIND ←',
+          shortLabel: 'CROSSWIND ←',
+          dirX: -1,
+          dirY: 0,
+          speedAccel: -40,
+          maxSpeedBonus: 0,
+          lateralForce: -4.2,
+          fill: 'rgba(245, 158, 11, 0.25)',
+          border: 'rgba(245, 158, 11, 0.82)',
+          arrow: 'rgba(254, 243, 199, 0.96)',
+          text: '#fffbeb',
+          badgeBg: 'rgba(217, 119, 6, 0.92)'
+        },
+        CROSSWIND_RIGHT: {
+          id: 'CROSSWIND_RIGHT',
+          label: 'CROSSWIND →',
+          shortLabel: 'CROSSWIND →',
+          dirX: 1,
+          dirY: 0,
+          speedAccel: -40,
+          maxSpeedBonus: 0,
+          lateralForce: 4.2,
+          fill: 'rgba(139, 92, 246, 0.24)',
+          border: 'rgba(139, 92, 246, 0.82)',
+          arrow: 'rgba(237, 233, 254, 0.96)',
+          text: '#f5f3ff',
+          badgeBg: 'rgba(124, 58, 237, 0.92)'
+        }
+      }
     },
 
     // Free-steering vehicle physics (no lane snapping)

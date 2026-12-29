@@ -71,7 +71,7 @@
             </svg>
           </div>
 
-          <p class="eyebrow">G0061 · STAGE 1 · PHASE 05</p>
+          <p class="eyebrow">G0061 · STAGE 1 · PHASE 06</p>
           <h1 class="main-title">WIND <span>RACER</span></h1>
           <p class="subtitle">
             Ride the bright alpine tailwinds. Register your pilot profile, track your flights, and soar.
@@ -173,8 +173,8 @@
             <div class="info-item">
               <span class="info-badge">03</span>
               <div>
-                <h3>Pause, Reset &amp; Telemetry</h3>
-                <p>Toggle live Canvas diagnostics with <kbd>T</kbd> and pause anytime with <kbd>P</kbd> or <kbd>Esc</kbd>. Sessions save automatically on pause/reset.</p>
+                <h3>Read the Wind Zones</h3>
+                <p>Chase emerald <strong>Tailwind ↑</strong> zones for speed boosts, brace against coral <strong>Headwind ↓</strong> drag, and counter-steer amber/violet <strong>Crosswind ←/→</strong> gusts.</p>
               </div>
             </div>
           </div>
@@ -276,6 +276,7 @@
           <span><kbd>R</kbd> Reset</span>
         </div>
         <div class="hud-bottom-right">
+          <div class="wind-tag" id="windTag">WIND: CALM</div>
           <div class="speed-tag" id="speedTag">SPEED: 0 km/h</div>
           <div class="runtime-tag" id="runtimeTag">LOOP: ACTIVE · 00:00.0</div>
         </div>
@@ -291,6 +292,7 @@
   <script src="js/config.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/input.js"></script>
+  <script src="js/windZones.js"></script>
   <script src="js/gameLoop.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/main.js"></script>
