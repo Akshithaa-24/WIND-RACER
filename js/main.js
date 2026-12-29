@@ -45,6 +45,7 @@
       launchAfterRegister: false,
       cameFromLevels: false,
       countdownRemaining: 0,
+      countdownPurpose: 'start', // 'start' | 'resume'
       worldTime: 0,
       runTime: 0,
       sessionDistance: 0,
@@ -158,6 +159,7 @@
       btnHowToPlay: document.getElementById('btnHowToPlay'),
       btnProgress: document.getElementById('btnProgress'),
       btnPlayers: document.getElementById('btnPlayers'),
+      btnFullscreen: document.getElementById('btnFullscreen'),
       btnPause: document.getElementById('btnPause'),
 
       // Level Selection modal
@@ -214,8 +216,9 @@
 
       // Pause modal
       btnResume: document.getElementById('btnResume'),
+      btnRestart: document.getElementById('btnRestart'),
+      btnPauseFullscreen: document.getElementById('btnPauseFullscreen'),
       btnMainMenu: document.getElementById('btnMainMenu'),
-      btnReset: document.getElementById('btnReset'),
 
       // Progress fields
       progRankName: document.getElementById('progRankName'),
@@ -863,6 +866,7 @@
       for (let i = 0; i < state.craft.trail.length; i += 1) {
         state.craft.trail[i].normX = 0;
       }
+      state.countdownPurpose = 'start';
       state.countdownRemaining = CFG.COUNTDOWN_SECONDS + 0.55;
       if (dom.countdownLevel && state.level && state.vehicle) {
         dom.countdownLevel.textContent = state.level.name + ' · ' + state.vehicle.name;
@@ -872,9 +876,32 @@
       setMode(CFG.STATES.COUNTDOWN);
     }
 
+    function resumeWithCountdown() {
+      if (state.mode !== CFG.STATES.PAUSED) return;
+      state.countdownPurpose = 'resume';
+      state.countdownRemaining = CFG.COUNTDOWN_SECONDS + 0.55;
+      if (dom.countdownLevel && state.level && state.vehicle) {
+        dom.countdownLevel.textContent = 'RESUMING · ' + state.level.name;
+      }
+      if (dom.countdownNumber) dom.countdownNumber.textContent = String(CFG.COUNTDOWN_SECONDS);
+      if (dom.countdownSub) dom.countdownSub.textContent = 'GET READY';
+      setMode(CFG.STATES.COUNTDOWN);
+    }
+
+    function toggleFullscreen() {
+      const target = document.getElementById('stageFrame') || document.documentElement;
+      if (!document.fullscreenElement) {
+        if (target && target.requestFullscreen) {
+          Promise.resolve(target.requestFullscreen()).catch(function () {});
+        }
+      } else if (document.exitFullscreen) {
+        Promise.resolve(document.exitFullscreen()).catch(function () {});
+      }
+    }
+
     function startGame() {
       if (state.mode === CFG.STATES.PAUSED) {
-        setMode(CFG.STATES.PLAYING);
+        resumeWithCountdown();
         return;
       }
       if (!profiles.getActivePlayer()) {
@@ -940,7 +967,9 @@
       if (state.mode === CFG.STATES.COUNTDOWN) {
         state.countdownRemaining -= dt;
         if (state.countdownRemaining <= 0) {
-          profiles.recordLaunch();
+          if (state.countdownPurpose !== 'resume') {
+            profiles.recordLaunch();
+          }
           setMode(CFG.STATES.PLAYING);
         } else {
           const secsLeft = Math.ceil(state.countdownRemaining - 0.55);
@@ -1053,7 +1082,9 @@
       if (state.mode === CFG.STATES.COUNTDOWN) {
         state.countdownRemaining -= dt;
         if (state.countdownRemaining <= 0) {
-          profiles.recordLaunch();
+          if (state.countdownPurpose !== 'resume') {
+            profiles.recordLaunch();
+          }
           setMode(CFG.STATES.PLAYING);
         } else {
           const secsLeft = Math.ceil(state.countdownRemaining - 0.55);
@@ -1483,10 +1514,12 @@
     dom.btnResultsMenu.addEventListener('click', returnToMainMenu);
 
     // Gameplay / Pause HUD
+    dom.btnFullscreen.addEventListener('click', toggleFullscreen);
+    dom.btnPauseFullscreen.addEventListener('click', toggleFullscreen);
     dom.btnPause.addEventListener('click', togglePause);
-    dom.btnResume.addEventListener('click', startGame);
+    dom.btnResume.addEventListener('click', resumeWithCountdown);
+    dom.btnRestart.addEventListener('click', launchActivePlayer);
     dom.btnMainMenu.addEventListener('click', returnToMainMenu);
-    dom.btnReset.addEventListener('click', resetGame);
 
     window.addEventListener('resize', function () {
       renderer.resize();
@@ -1527,6 +1560,11 @@
           event.preventDefault();
           resetGame();
         }
+      } else if (key === 'f') {
+        if (!isInteractive) {
+          event.preventDefault();
+          toggleFullscreen();
+        }
       } else if (key === 't') {
         if (isInteractive) return;
         toggleDebug();
@@ -1545,7 +1583,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 4 Phase 16 HUD & Scoring System initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 4 Phase 17 Gameplay Control & Navigation initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

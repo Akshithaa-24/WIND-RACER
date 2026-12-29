@@ -40,6 +40,15 @@
           <button
             type="button"
             class="icon-btn"
+            id="btnFullscreen"
+            title="Toggle Fullscreen (F)"
+            aria-label="Toggle fullscreen"
+          >
+            FULLSCREEN
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
             id="btnPause"
             title="Pause / Resume (P)"
             aria-label="Pause or resume game"
@@ -71,7 +80,7 @@
             </svg>
           </div>
 
-          <p class="eyebrow">G0061 · STAGE 4 · PHASE 16</p>
+          <p class="eyebrow">G0061 · STAGE 4 · PHASE 17</p>
           <h1 class="main-title">WIND <span>RACER</span></h1>
           <p class="subtitle">
             Ride the bright alpine tailwinds. Register your pilot profile, track your flights, and soar.
@@ -351,11 +360,19 @@
         <div class="menu-card compact">
           <p class="eyebrow">SIMULATION PAUSED</p>
           <h2>HOLDING <span>AIRSPEED</span></h2>
-          <p class="subtitle compact-sub">Progress saves automatically to the active pilot profile.</p>
+          <p class="subtitle compact-sub">All race &amp; power-up timers are frozen.</p>
           <div class="actions vertical-actions">
-            <button type="button" class="btn-primary btn-menu" id="btnResume">RESUME</button>
-            <button type="button" class="btn-secondary btn-menu" id="btnMainMenu">MAIN MENU</button>
-            <button type="button" class="btn-secondary btn-menu" id="btnReset">RESET</button>
+            <button type="button" class="btn-primary btn-menu" id="btnResume">RESUME (COUNTDOWN)</button>
+            <button type="button" class="btn-secondary btn-menu" id="btnRestart">RESTART RACE</button>
+            <button type="button" class="btn-secondary btn-menu" id="btnPauseFullscreen">FULLSCREEN</button>
+            <button type="button" class="btn-secondary btn-menu" id="btnMainMenu">EXIT TO MENU</button>
+          </div>
+          <div class="controls-hint">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd> Drive</span>
+            <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause</span>
+            <span><kbd>F</kbd> Fullscreen</span>
+            <span><kbd>T</kbd> Telemetry</span>
+            <span><kbd>R</kbd> Restart</span>
           </div>
         </div>
       </section>
