@@ -594,7 +594,40 @@
         ctx.ellipse(3, 5, w * 0.48, h * 0.46, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        if (obs.kind === 'manhole') {
+        if (obs.kind === 'tumbleweed') {
+          // Spinning desert tumbleweed
+          ctx.rotate(state.worldTime * 4.5 + obs.id);
+          ctx.fillStyle = obs.color;
+          ctx.strokeStyle = '#451a03';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.min(w, h) * 0.46, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = obs.accent;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-w * 0.28, -h * 0.16);
+          ctx.lineTo(w * 0.28, h * 0.16);
+          ctx.moveTo(-w * 0.2, h * 0.24);
+          ctx.lineTo(w * 0.22, -h * 0.22);
+          ctx.stroke();
+        } else if (obs.kind === 'sand_patch') {
+          // Wide desert sand drift patch
+          ctx.fillStyle = 'rgba(217, 119, 6, 0.72)';
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, w * 0.5, h * 0.45, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = obs.accent;
+          ctx.beginPath();
+          ctx.ellipse(-w * 0.12, -h * 0.08, w * 0.22, h * 0.16, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (obs.kind === 'manhole') {
           // Open / recessed city manhole cover
           ctx.fillStyle = obs.color;
           ctx.strokeStyle = '#0f172a';

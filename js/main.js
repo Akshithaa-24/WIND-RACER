@@ -608,7 +608,10 @@
     }
 
     function updateCollectibleHUD() {
-      if (dom.coinTag) dom.coinTag.textContent = 'COINS: ' + state.coins;
+      if (dom.coinTag) {
+        const targetC = state.level && state.level.targetCoins ? state.level.targetCoins : 0;
+        dom.coinTag.textContent = targetC > 0 ? 'COINS: ' + state.coins + '/' + targetC : 'COINS: ' + state.coins;
+      }
       if (dom.scoreTag) dom.scoreTag.textContent = 'SCORE: ' + Math.floor(state.score);
 
       const bar = dom.powerupBar;
@@ -971,7 +974,10 @@
         dom.resCollisions.textContent = state.collisions + ' / ' + maxC;
       }
       if (dom.resScore) dom.resScore.textContent = String(Math.floor(state.score));
-      if (dom.resCoins) dom.resCoins.textContent = String(state.coins);
+      if (dom.resCoins) {
+        const targetC = state.level && state.level.targetCoins ? state.level.targetCoins : 0;
+        dom.resCoins.textContent = targetC > 0 ? state.coins + ' / ' + targetC : String(state.coins);
+      }
       if (dom.resTime) dom.resTime.textContent = formatElapsed(state.runTime);
       setMode(CFG.STATES.RESULTS);
     }
@@ -1234,11 +1240,21 @@
           }
         }
 
-        // Timed level completion check (e.g. Urban Breeze 60s race)
+        // Timed level completion check (e.g. Urban Breeze 60s, Desert Escape 75s)
         if (state.level && state.level.durationSeconds) {
           state.raceTimeLeft = Math.max(0, state.raceTimeLeft - dt);
           if (state.raceTimeLeft <= 0) {
-            finishLevel(true, 'Finished the 60s race within the collision limit!');
+            if (state.level.targetCoins) {
+              const passed = state.coins >= state.level.targetCoins;
+              finishLevel(
+                passed,
+                passed
+                  ? 'Collected ' + state.coins + '/' + state.level.targetCoins + ' coins!'
+                  : 'Collected ' + state.coins + '/' + state.level.targetCoins + ' coins — needed ' + state.level.targetCoins + '.'
+              );
+            } else {
+              finishLevel(true, 'Finished the ' + state.level.durationSeconds + 's race within the collision limit!');
+            }
             return;
           }
         }
@@ -1459,7 +1475,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 1 Phase 11 Urban Breeze Level initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 1 Phase 12 Desert Escape Level initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

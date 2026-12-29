@@ -24,16 +24,20 @@
       badgeColor: '#0369a1'
     },
     {
-      id: 'alpine_pass',
+      id: 'desert_escape',
       number: '02',
-      name: 'ALPINE PASS',
-      environment: 'Highland Ridge & Turbines',
+      name: 'DESERT ESCAPE',
+      environment: 'Desert Canyon (Boulders, Tumbleweeds & Sand Patches)',
       difficulty: 'MEDIUM',
-      mission: 'Hold 200+ km/h through shifting crosswind gusts for 1.0 km.',
+      mission: 'Collect 15 coins in the 75s desert race (200 km/h max).',
       unlocked: true,
-      accent: '#14b8a6',
-      badgeBg: 'rgba(204, 251, 241, 0.95)',
-      badgeColor: '#0f766e'
+      durationSeconds: 75,
+      maxSpeedKmh: 200,
+      targetCoins: 15,
+      windScale: 1.35,
+      accent: '#f59e0b',
+      badgeBg: 'rgba(254, 243, 199, 0.95)',
+      badgeColor: '#b45309'
     },
     {
       id: 'desert_mirage',
