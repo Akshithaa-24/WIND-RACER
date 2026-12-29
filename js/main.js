@@ -54,6 +54,8 @@
       cloudShadows: createCloudShadows(),
       streaks: createStreaks(),
       windZones: [],
+      obstacles: [],
+      hull: CFG.OBSTACLES.MAX_HULL,
       level: WindRacer.getLevelById(WindRacer.DEFAULT_LEVEL_ID),
       vehicle: WindRacer.getVehicleById(WindRacer.DEFAULT_VEHICLE_ID),
       activeWind: {
@@ -74,6 +76,7 @@
         accelerating: false,
         braking: false,
         boundaryHit: 0, // -1 left curb, 0 clear, +1 right curb
+        invulnTimer: 0,
         trail: trail
       }
     };
@@ -122,6 +125,7 @@
       btnHudPilot: document.getElementById('btnHudPilot'),
       hudState: document.getElementById('hudState'),
       hudFps: document.getElementById('hudFps'),
+      hullTag: document.getElementById('hullTag'),
       windTag: document.getElementById('windTag'),
       speedTag: document.getElementById('speedTag'),
       runtimeTag: document.getElementById('runtimeTag'),
@@ -197,7 +201,9 @@
     const profiles = new WindRacer.ProfileStore();
     const input = new WindRacer.InputController();
     const windManager = new WindRacer.WindZoneManager();
+    const obstacleManager = new WindRacer.ObstacleManager();
     state.windZones = windManager.getZones();
+    state.obstacles = obstacleManager.getObstacles();
     input.attach();
     let lastHudUpdate = 0;
     let confirmResetArmed = false;
@@ -571,6 +577,14 @@
         : 'Register a new pilot or switch to a returning profile. All stats are saved locally in your browser.';
     }
 
+    function updateHullTag() {
+      if (!dom.hullTag) return;
+      const maxH = CFG.OBSTACLES.MAX_HULL;
+      dom.hullTag.textContent = 'HULL: ' + state.hull + '/' + maxH;
+      dom.hullTag.classList.toggle('warn', state.hull === 2);
+      dom.hullTag.classList.toggle('crit', state.hull <= 1);
+    }
+
     function updateWindTag() {
       if (!dom.windTag) return;
       const w = state.activeWind;
@@ -658,6 +672,7 @@
       if (showPlayers) {
         renderProfileList();
       }
+      updateHullTag();
       updateWindTag();
       updateSpeedTag();
       updateRuntimeTag();
@@ -704,6 +719,10 @@
       state.cameFromLevels = false;
       windManager.reset(renderer.viewHeight);
       state.windZones = windManager.getZones();
+      obstacleManager.reset(state.level ? state.level.id : WindRacer.DEFAULT_LEVEL_ID, renderer.viewHeight);
+      state.obstacles = obstacleManager.getObstacles();
+      state.hull = CFG.OBSTACLES.MAX_HULL;
+      state.craft.invulnTimer = 0;
       state.activeWind = {
         active: false,
         id: null,
@@ -840,6 +859,8 @@
       fresh.showDebug = showDebug;
       windManager.reset(renderer.viewHeight);
       fresh.windZones = windManager.getZones();
+      obstacleManager.reset(fresh.level ? fresh.level.id : WindRacer.DEFAULT_LEVEL_ID, renderer.viewHeight);
+      fresh.obstacles = obstacleManager.getObstacles();
       Object.assign(state, fresh);
       lastHudUpdate = 0;
       loop.setPaused(false);
@@ -1011,9 +1032,34 @@
         state.runTime += dt;
         state.sessionDistance += craft.speed * dt * 0.08;
 
-        // Scroll & spawn wind zones cleanly along the road
+        // Scroll & spawn wind zones and level-specific obstacles
         windManager.update(dt, state.windSpeed, renderer.viewHeight);
         state.windZones = windManager.getZones();
+
+        obstacleManager.update(dt, state.windSpeed, renderer.viewHeight);
+        state.obstacles = obstacleManager.getObstacles();
+
+        // Single-hit collision detection with invulnerability grace period
+        if (craft.invulnTimer > 0) {
+          craft.invulnTimer = Math.max(0, craft.invulnTimer - dt);
+        } else {
+          const hitObs = obstacleManager.checkCollision(
+            craftX,
+            craftY,
+            metrics.halfWidth * 0.78,
+            30 * metrics.scale,
+            roadBounds
+          );
+          if (hitObs) {
+            craft.invulnTimer = CFG.OBSTACLES.INVULN_DURATION;
+            craft.speed = Math.max(
+              CFG.OBSTACLES.MIN_POST_HIT_SPEED,
+              craft.speed * CFG.OBSTACLES.SPEED_PENALTY_FACTOR
+            );
+            state.hull = Math.max(0, state.hull - 1);
+            updateHullTag();
+          }
+        }
       } else {
         // Gentle idle showcase glide on Main Menu
         craft.accelerating = false;
@@ -1080,6 +1126,7 @@
         const now = performance.now();
         if (now - lastHudUpdate > 100) {
           dom.hudFps.textContent = String(Math.round(telemetry.fps));
+          updateHullTag();
           updateWindTag();
           updateSpeedTag();
           updateRuntimeTag();
@@ -1225,7 +1272,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 1 Phase 08 Level Selection initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 1 Phase 09 Obstacles & Collisions initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

@@ -972,6 +972,7 @@ kbd {
   justify-content: center;
 }
 
+.hull-tag,
 .wind-tag,
 .speed-tag,
 .runtime-tag {
@@ -987,6 +988,24 @@ kbd {
   letter-spacing: 0.08em;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
+}
+
+.hull-tag {
+  color: var(--success);
+  background: rgba(204, 251, 241, 0.9);
+  border-color: rgba(20, 184, 166, 0.45);
+}
+
+.hull-tag.warn {
+  color: #b45309;
+  background: rgba(254, 243, 199, 0.92);
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.hull-tag.crit {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: rgba(220, 38, 38, 0.5);
 }
 
 .wind-tag {

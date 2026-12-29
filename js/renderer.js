@@ -208,6 +208,7 @@
       this._drawCurbsAndGuardrails(ctx, H, state);
       this._drawRoadMarkings(ctx, H, state);
       this._drawWindZones(ctx, H, state);
+      this._drawObstacles(ctx, H, state);
 
       // 3. Scenic landmarks anchored inside left & right shoulders
       this._drawRoadsideProps(ctx, H, state);
@@ -500,6 +501,88 @@
       ctx.restore();
     }
 
+    _drawObstacles(ctx, H, state) {
+      const list = state.obstacles;
+      if (!list || list.length === 0) return;
+
+      const r = this.road;
+      const roadLeft = r.left + r.curbWidth;
+      const innerW = Math.max(1, r.width - r.curbWidth * 2);
+      const laneW = innerW / this.cfg.ROAD.LANE_COUNT;
+
+      for (let i = 0; i < list.length; i += 1) {
+        const obs = list[i];
+        if (obs.y + obs.height < -40 || obs.y - obs.height > H + 40) continue;
+
+        const cx = roadLeft + obs.xNorm * innerW;
+        const cy = obs.y;
+        const w = Math.max(26, laneW * obs.widthRatio);
+        const h = obs.height;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (obs.hit) {
+          ctx.globalAlpha = 0.36;
+        }
+
+        // Contact shadow
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(3, 5, w * 0.48, h * 0.46, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (obs.kind === 'buoy' || obs.kind === 'cone' || obs.kind === 'pylon') {
+          // Circular hazard marker
+          ctx.fillStyle = obs.color;
+          ctx.strokeStyle = '#0f2942';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.min(w, h) * 0.46, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = obs.accent;
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.min(w, h) * 0.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (obs.kind === 'boulder' || obs.kind === 'rock' || obs.kind === 'debris') {
+          // Faceted rock / debris
+          ctx.fillStyle = obs.color;
+          ctx.strokeStyle = '#0f2942';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-w * 0.42, -h * 0.18);
+          ctx.lineTo(-w * 0.12, -h * 0.46);
+          ctx.lineTo(w * 0.34, -h * 0.32);
+          ctx.lineTo(w * 0.44, h * 0.18);
+          ctx.lineTo(w * 0.08, h * 0.44);
+          ctx.lineTo(-w * 0.36, h * 0.32);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = obs.accent;
+          ctx.beginPath();
+          ctx.arc(-w * 0.08, -h * 0.1, Math.min(w, h) * 0.12, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Barricade / crate / drone / gate
+          this._roundRect(ctx, -w * 0.48, -h * 0.42, w * 0.96, h * 0.84, 8);
+          ctx.fillStyle = obs.color;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#0f2942';
+          ctx.stroke();
+
+          // Hazard stripe
+          ctx.fillStyle = obs.accent;
+          ctx.fillRect(-w * 0.36, -4, w * 0.72, 8);
+        }
+
+        ctx.restore();
+      }
+    }
+
     _drawRoadsideProps(ctx, H, state) {
       const r = this.road;
       if (r.shoulderWidth < 18) return;
@@ -786,7 +869,12 @@
       }
 
       // Draw top-down Wind Racer glider-car pointing straight up the road
+      const invulnBlink =
+        craft.invulnTimer > 0 && Math.floor(craft.invulnTimer * 16) % 2 === 0;
       ctx.save();
+      if (invulnBlink) {
+        ctx.globalAlpha = 0.42;
+      }
       ctx.translate(craftX, craftY);
       ctx.rotate(craft.bank);
       ctx.scale(scale, scale);

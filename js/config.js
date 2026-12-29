@@ -6,7 +6,7 @@
   WindRacer.CONFIG = {
     GAME_ID: 'G0061',
     GAME_TITLE: 'WIND RACER',
-    STAGE_LABEL: 'Stage 1 · Phase 08',
+    STAGE_LABEL: 'Stage 1 · Phase 09',
 
     // Reference logical baseline (rendering scales dynamically to any viewport)
     LOGICAL_WIDTH: 1280,
@@ -36,6 +36,53 @@
       STREAK_COUNT: 34,
       CLOUD_SHADOW_COUNT: 4,
       RIBBON_SEGMENTS: 20
+    },
+
+    // Obstacles & collision penalties (Phase 09)
+    OBSTACLES: {
+      MAX_HULL: 3,
+      INVULN_DURATION: 1.25,
+      SPEED_PENALTY_FACTOR: 0.45,
+      MIN_POST_HIT_SPEED: 80,
+      BASE_GAP_MIN: 270,
+      BASE_GAP_MAX: 410,
+      LEVEL_CONFIG: {
+        coastal_breeze: {
+          gapScale: 1.2,
+          types: [
+            { kind: 'buoy', label: 'Buoy', color: '#f97316', accent: '#ffffff', widthRatio: 0.42, height: 42 },
+            { kind: 'crate', label: 'Drift Crate', color: '#d97706', accent: '#fef3c7', widthRatio: 0.48, height: 44 }
+          ]
+        },
+        alpine_pass: {
+          gapScale: 1.05,
+          types: [
+            { kind: 'boulder', label: 'Boulder', color: '#64748b', accent: '#cbd5e1', widthRatio: 0.5, height: 46 },
+            { kind: 'cone', label: 'Ice Cone', color: '#38bdf8', accent: '#f0f9ff', widthRatio: 0.38, height: 40 }
+          ]
+        },
+        desert_mirage: {
+          gapScale: 0.95,
+          types: [
+            { kind: 'rock', label: 'Sandstone', color: '#b45309', accent: '#fde68a', widthRatio: 0.52, height: 46 },
+            { kind: 'barricade', label: 'Barricade', color: '#ea580c', accent: '#ffffff', widthRatio: 0.62, height: 38 }
+          ]
+        },
+        storm_corridor: {
+          gapScale: 0.88,
+          types: [
+            { kind: 'debris', label: 'Storm Debris', color: '#475569', accent: '#a855f7', widthRatio: 0.54, height: 44 },
+            { kind: 'pylon', label: 'Storm Pylon', color: '#e11d48', accent: '#ffe4e6', widthRatio: 0.4, height: 42 }
+          ]
+        },
+        skyline_apex: {
+          gapScale: 0.82,
+          types: [
+            { kind: 'drone', label: 'Aero Drone', color: '#1e293b', accent: '#ef4444', widthRatio: 0.52, height: 42 },
+            { kind: 'gate', label: 'Laser Gate', color: '#7c3aed', accent: '#f43f5e', widthRatio: 0.66, height: 36 }
+          ]
+        }
+      }
     },
 
     // Wind zone mechanics (Phase 06)
