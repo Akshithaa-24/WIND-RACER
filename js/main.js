@@ -59,6 +59,7 @@
       collectibles: [],
       hull: CFG.OBSTACLES.MAX_HULL,
       collisions: 0,
+      boostersCollected: 0,
       nitroActivations: 0,
       shieldCollections: 0,
       crystalCollections: 0,
@@ -134,6 +135,7 @@
       playerOverlay: document.getElementById('playerOverlay'),
       howToPlayOverlay: document.getElementById('howToPlayOverlay'),
       progressOverlay: document.getElementById('progressOverlay'),
+      scoreboardOverlay: document.getElementById('scoreboardOverlay'),
       countdownOverlay: document.getElementById('countdownOverlay'),
       resultsOverlay: document.getElementById('resultsOverlay'),
       pauseOverlay: document.getElementById('pauseOverlay'),
@@ -158,6 +160,7 @@
       btnGarage: document.getElementById('btnGarage'),
       btnHowToPlay: document.getElementById('btnHowToPlay'),
       btnProgress: document.getElementById('btnProgress'),
+      btnScoreboard: document.getElementById('btnScoreboard'),
       btnPlayers: document.getElementById('btnPlayers'),
       btnFullscreen: document.getElementById('btnFullscreen'),
       btnPause: document.getElementById('btnPause'),
@@ -202,6 +205,15 @@
       btnCloseProgress: document.getElementById('btnCloseProgress'),
       btnPlayFromProgress: document.getElementById('btnPlayFromProgress'),
       btnResetProgress: document.getElementById('btnResetProgress'),
+
+      // Scoreboard modal
+      scoreboardEyebrow: document.getElementById('scoreboardEyebrow'),
+      scoreboardTotalPill: document.getElementById('scoreboardTotalPill'),
+      scoreboardLead: document.getElementById('scoreboardLead'),
+      scoreboardBody: document.getElementById('scoreboardBody'),
+      btnExportCsv: document.getElementById('btnExportCsv'),
+      btnCloseScoreboard: document.getElementById('btnCloseScoreboard'),
+      btnPlayAgainScoreboard: document.getElementById('btnPlayAgainScoreboard'),
 
       // Results modal
       resultsEyebrow: document.getElementById('resultsEyebrow'),
@@ -564,6 +576,76 @@
       }
     }
 
+    function renderScoreboard() {
+      const body = dom.scoreboardBody;
+      if (!body) return;
+      const data = profiles.getFinalScoreboardRows();
+      if (dom.scoreboardTotalPill) {
+        dom.scoreboardTotalPill.textContent = 'TOTAL SCORE: ' + data.totalScore;
+      }
+      if (dom.scoreboardEyebrow) {
+        dom.scoreboardEyebrow.textContent = data.allCompleted
+          ? 'ALL 5 LEVELS COMPLETED!'
+          : 'BEST SUCCESSFUL LEVEL RUNS';
+      }
+      while (body.firstChild) {
+        body.removeChild(body.firstChild);
+      }
+      for (let i = 0; i < data.rows.length; i += 1) {
+        const r = data.rows[i];
+        const tr = document.createElement('tr');
+        if (!r.completed) tr.className = 'pending-row';
+        const cells = [
+          r.levelName,
+          r.player,
+          r.vehicle,
+          String(r.attempts),
+          String(r.coins),
+          r.completed ? formatElapsed(r.time) : '--',
+          String(r.collisions),
+          String(r.boosters),
+          String(r.score)
+        ];
+        for (let c = 0; c < cells.length; c += 1) {
+          const td = document.createElement('td');
+          td.textContent = cells[c];
+          tr.appendChild(td);
+        }
+        body.appendChild(tr);
+      }
+    }
+
+    function exportScoreboardCsv() {
+      const data = profiles.getFinalScoreboardRows();
+      const header = 'Level,Player,Vehicle,Attempts,Coins,Time,Collisions,Boosters,Score';
+      const lines = [header];
+      for (let i = 0; i < data.rows.length; i += 1) {
+        const r = data.rows[i];
+        lines.push([
+          r.levelName,
+          r.player,
+          r.vehicle,
+          r.attempts,
+          r.coins,
+          r.completed ? formatElapsed(r.time) : '00:00.0',
+          r.collisions,
+          r.boosters,
+          r.score
+        ].join(','));
+      }
+      const csv = lines.join('\n');
+      if (typeof Blob !== 'undefined' && global.URL && global.URL.createObjectURL) {
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = global.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'wind-racer-scoreboard.csv';
+        a.click();
+        global.URL.revokeObjectURL(url);
+      }
+      return csv;
+    }
+
     function updateProgressUI() {
       const active = profiles.getActivePlayer();
       const data = profiles.get();
@@ -776,6 +858,7 @@
       const showPlayers = isMenu && state.activePanel === CFG.PANELS.PLAYERS;
       const showHelp = isMenu && state.activePanel === CFG.PANELS.HOW_TO_PLAY;
       const showProgress = isMenu && state.activePanel === CFG.PANELS.PROGRESS;
+      const showScoreboard = isMenu && state.activePanel === CFG.PANELS.SCOREBOARD;
 
       dom.menuOverlay.classList.toggle('hidden', !showMainMenu);
       dom.levelOverlay.classList.toggle('hidden', !showLevels);
@@ -783,6 +866,7 @@
       dom.playerOverlay.classList.toggle('hidden', !showPlayers);
       dom.howToPlayOverlay.classList.toggle('hidden', !showHelp);
       dom.progressOverlay.classList.toggle('hidden', !showProgress);
+      dom.scoreboardOverlay.classList.toggle('hidden', !showScoreboard);
       dom.countdownOverlay.classList.toggle('hidden', !isCountdown);
       dom.resultsOverlay.classList.toggle('hidden', !isResults);
       dom.pauseOverlay.classList.toggle('hidden', !isPaused);
@@ -814,8 +898,11 @@
       if (showGarage) {
         renderGarageGrid();
       }
-      if (showPlayers) {
-        renderProfileList();
+      if (showProgress) {
+        updateProgressUI();
+      }
+      if (showScoreboard) {
+        renderScoreboard();
       }
       updateHullTag();
       updateCollectibleHUD();
@@ -886,6 +973,7 @@
       state.collectibles = collectibleManager.getItems();
       state.hull = CFG.OBSTACLES.MAX_HULL;
       state.collisions = 0;
+      state.boostersCollected = 0;
       state.nitroActivations = 0;
       state.shieldCollections = 0;
       state.crystalCollections = 0;
@@ -1090,9 +1178,18 @@
         score: state.score,
         coins: state.coins,
         time: state.runTime,
+        collisions: state.collisions,
+        boosters: state.boostersCollected,
         status: passed ? 'COMPLETED' : 'FAILED'
       });
       commitActiveSession();
+      if (passed && profiles.areAllLevelsCompleted()) {
+        state.mode = CFG.STATES.MENU;
+        state.activePanel = CFG.PANELS.SCOREBOARD;
+        loop.setPaused(false);
+        syncUI();
+        return;
+      }
       if (dom.resultsEyebrow && state.level) {
         dom.resultsEyebrow.textContent = 'LEVEL ' + state.level.number + ' · ' + state.level.name;
       }
@@ -1338,11 +1435,14 @@
             state.score += CFG.COLLECTIBLES.COIN_VALUE * (state.powerUps.doubleScore > 0 ? 2 : 1);
           } else if (item.kind === 'crystal') {
             state.crystalCollections += 1;
+            state.boostersCollected += 1;
             state.score += 100 * (state.powerUps.doubleScore > 0 ? 2 : 1);
           } else if (item.kind === 'repair') {
             state.hull = Math.min(CFG.OBSTACLES.MAX_HULL, state.hull + 1);
+            state.boostersCollected += 1;
             updateHullTag();
           } else if (CFG.COLLECTIBLES.DURATIONS[item.kind]) {
+            state.boostersCollected += 1;
             if (item.kind === 'nitro') {
               state.nitroActivations += 1;
             } else if (item.kind === 'shield') {
@@ -1516,6 +1616,17 @@
     dom.btnProgress.addEventListener('click', function () {
       openPanel(CFG.PANELS.PROGRESS);
     });
+    dom.btnScoreboard.addEventListener('click', function () {
+      openPanel(CFG.PANELS.SCOREBOARD);
+    });
+    dom.btnExportCsv.addEventListener('click', exportScoreboardCsv);
+    dom.btnCloseScoreboard.addEventListener('click', closePanel);
+    dom.btnPlayAgainScoreboard.addEventListener('click', function () {
+      openPanel(CFG.PANELS.LEVELS);
+    });
+    dom.scoreboardOverlay.addEventListener('click', function (event) {
+      if (event.target === dom.scoreboardOverlay) closePanel();
+    });
     dom.btnPlayers.addEventListener('click', function () {
       openPanel(CFG.PANELS.PLAYERS);
     });
@@ -1652,7 +1763,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 4 Phase 18 Player Progress & Race History initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 4 Phase 19 Final Scoreboard initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

@@ -80,7 +80,7 @@
             </svg>
           </div>
 
-          <p class="eyebrow">G0061 · STAGE 4 · PHASE 18</p>
+          <p class="eyebrow">G0061 · STAGE 4 · PHASE 19</p>
           <h1 class="main-title">WIND <span>RACER</span></h1>
           <p class="subtitle">
             Ride the bright alpine tailwinds. Register your pilot profile, track your flights, and soar.
@@ -102,6 +102,10 @@
             <button type="button" class="btn-secondary btn-menu" id="btnProgress">
               <span class="btn-icon" aria-hidden="true">★</span>
               <span>MY PROGRESS</span>
+            </button>
+            <button type="button" class="btn-secondary btn-menu" id="btnScoreboard">
+              <span class="btn-icon" aria-hidden="true">🏆</span>
+              <span>FINAL SCOREBOARD</span>
             </button>
           </nav>
 
@@ -334,6 +338,49 @@
           <p class="countdown-level" id="countdownLevel">COASTAL BREEZE · THUNDER GT</p>
           <div class="countdown-number" id="countdownNumber">3</div>
           <p class="countdown-sub" id="countdownSub">ENGINES READY</p>
+        </div>
+      </section>
+
+      <!-- Final Scoreboard Modal -->
+      <section class="overlay hidden" id="scoreboardOverlay" role="dialog" aria-modal="true" aria-labelledby="scoreboardTitle">
+        <div class="modal-card scoreboard-modal">
+          <div class="modal-header-row">
+            <div>
+              <p class="eyebrow" id="scoreboardEyebrow">BEST SUCCESSFUL LEVEL RUNS</p>
+              <h2 id="scoreboardTitle">FINAL <span>SCOREBOARD</span></h2>
+            </div>
+            <div class="garage-active-pill" id="scoreboardTotalPill">TOTAL SCORE: 0</div>
+          </div>
+          <p class="modal-lead" id="scoreboardLead">
+            Only your best successful completion per level counts toward the Final Scoreboard.
+          </p>
+
+          <div class="scoreboard-wrap">
+            <table class="scoreboard-table" aria-label="Final Scoreboard">
+              <thead>
+                <tr>
+                  <th>LEVEL</th>
+                  <th>PLAYER</th>
+                  <th>VEHICLE</th>
+                  <th>ATTEMPTS</th>
+                  <th>COINS</th>
+                  <th>TIME</th>
+                  <th>COLLISIONS</th>
+                  <th>BOOSTERS</th>
+                  <th>SCORE</th>
+                </tr>
+              </thead>
+              <tbody id="scoreboardBody"></tbody>
+            </table>
+          </div>
+
+          <div class="modal-actions space-between">
+            <button type="button" class="btn-secondary" id="btnExportCsv">EXPORT CSV</button>
+            <div class="actions-inline">
+              <button type="button" class="btn-secondary" id="btnCloseScoreboard">MAIN MENU</button>
+              <button type="button" class="btn-primary" id="btnPlayAgainScoreboard">PLAY AGAIN</button>
+            </div>
+          </div>
         </div>
       </section>
 

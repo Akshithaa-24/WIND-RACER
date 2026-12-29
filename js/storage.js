@@ -354,6 +354,49 @@
       this._save();
     }
 
+    areAllLevelsCompleted() {
+      const active = this.getActivePlayer();
+      if (!active) return false;
+      const levels = WindRacer.LEVELS || [];
+      if (levels.length === 0) return false;
+      for (let i = 0; i < levels.length; i += 1) {
+        const ls = active.progress.levelStats[levels[i].id];
+        if (!ls || ls.completed < 1) return false;
+      }
+      return true;
+    }
+
+    getFinalScoreboardRows() {
+      const active = this.getActivePlayer();
+      const levels = WindRacer.LEVELS || [];
+      const playerName = active ? active.name : 'PILOT';
+      const stats = active ? active.progress.levelStats : {};
+      const rows = [];
+      let totalScore = 0;
+
+      for (let i = 0; i < levels.length; i += 1) {
+        const lvl = levels[i];
+        const ls = stats[lvl.id] || {};
+        const hasWin = (ls.completed || 0) >= 1;
+        const bestScore = hasWin ? ls.bestScore || 0 : 0;
+        totalScore += bestScore;
+        rows.push({
+          levelId: lvl.id,
+          levelName: lvl.name,
+          player: playerName,
+          vehicle: hasWin ? ls.bestVehicle || 'THUNDER GT' : '--',
+          attempts: ls.attempts || 0,
+          coins: hasWin ? ls.bestCoins || 0 : 0,
+          time: hasWin ? ls.bestTime || 0 : 0,
+          collisions: hasWin ? ls.bestCollisions || 0 : 0,
+          boosters: hasWin ? ls.bestBoosters || 0 : 0,
+          score: bestScore,
+          completed: hasWin
+        });
+      }
+      return { rows: rows, totalScore: totalScore, allCompleted: this.areAllLevelsCompleted() };
+    }
+
     recordRaceOutcome(entry) {
       const active = this.getActivePlayer();
       if (!active || !entry) return;
@@ -372,9 +415,28 @@
       }
 
       if (entry.levelId) {
-        const ls = prog.levelStats[entry.levelId] || { attempts: 0, completed: 0, bestScore: 0 };
-        if (status === 'COMPLETED') ls.completed += 1;
-        if (score > ls.bestScore) ls.bestScore = score;
+        const ls = prog.levelStats[entry.levelId] || {
+          attempts: 0,
+          completed: 0,
+          bestScore: 0,
+          bestCoins: 0,
+          bestTime: 0,
+          bestCollisions: 0,
+          bestBoosters: 0,
+          bestVehicle: entry.vehicleName || 'THUNDER GT'
+        };
+        if (status === 'COMPLETED') {
+          ls.completed += 1;
+          // Count ONLY best successful level scores!
+          if (score >= ls.bestScore) {
+            ls.bestScore = score;
+            ls.bestCoins = Math.max(0, Math.floor(Number(entry.coins) || 0));
+            ls.bestTime = Math.max(0, Number(entry.time) || 0);
+            ls.bestCollisions = Math.max(0, Math.floor(Number(entry.collisions) || 0));
+            ls.bestBoosters = Math.max(0, Math.floor(Number(entry.boosters) || 0));
+            ls.bestVehicle = entry.vehicleName || 'THUNDER GT';
+          }
+        }
         prog.levelStats[entry.levelId] = ls;
       }
 
@@ -392,6 +454,49 @@
       }
 
       this._save();
+    }
+
+    areAllLevelsCompleted() {
+      const active = this.getActivePlayer();
+      if (!active) return false;
+      const levels = WindRacer.LEVELS || [];
+      if (levels.length === 0) return false;
+      for (let i = 0; i < levels.length; i += 1) {
+        const ls = active.progress.levelStats[levels[i].id];
+        if (!ls || ls.completed < 1) return false;
+      }
+      return true;
+    }
+
+    getFinalScoreboardRows() {
+      const active = this.getActivePlayer();
+      const levels = WindRacer.LEVELS || [];
+      const playerName = active ? active.name : 'PILOT';
+      const stats = active ? active.progress.levelStats : {};
+      const rows = [];
+      let totalScore = 0;
+
+      for (let i = 0; i < levels.length; i += 1) {
+        const lvl = levels[i];
+        const ls = stats[lvl.id] || {};
+        const hasWin = (ls.completed || 0) >= 1;
+        const bestScore = hasWin ? ls.bestScore || 0 : 0;
+        totalScore += bestScore;
+        rows.push({
+          levelId: lvl.id,
+          levelName: lvl.name,
+          player: playerName,
+          vehicle: hasWin ? ls.bestVehicle || 'THUNDER GT' : '--',
+          attempts: ls.attempts || 0,
+          coins: hasWin ? ls.bestCoins || 0 : 0,
+          time: hasWin ? ls.bestTime || 0 : 0,
+          collisions: hasWin ? ls.bestCollisions || 0 : 0,
+          boosters: hasWin ? ls.bestBoosters || 0 : 0,
+          score: bestScore,
+          completed: hasWin
+        });
+      }
+      return { rows: rows, totalScore: totalScore, allCompleted: this.areAllLevelsCompleted() };
     }
 
     recordTelemetryCheck() {
@@ -428,6 +533,49 @@
       }
 
       this._save();
+    }
+
+    areAllLevelsCompleted() {
+      const active = this.getActivePlayer();
+      if (!active) return false;
+      const levels = WindRacer.LEVELS || [];
+      if (levels.length === 0) return false;
+      for (let i = 0; i < levels.length; i += 1) {
+        const ls = active.progress.levelStats[levels[i].id];
+        if (!ls || ls.completed < 1) return false;
+      }
+      return true;
+    }
+
+    getFinalScoreboardRows() {
+      const active = this.getActivePlayer();
+      const levels = WindRacer.LEVELS || [];
+      const playerName = active ? active.name : 'PILOT';
+      const stats = active ? active.progress.levelStats : {};
+      const rows = [];
+      let totalScore = 0;
+
+      for (let i = 0; i < levels.length; i += 1) {
+        const lvl = levels[i];
+        const ls = stats[lvl.id] || {};
+        const hasWin = (ls.completed || 0) >= 1;
+        const bestScore = hasWin ? ls.bestScore || 0 : 0;
+        totalScore += bestScore;
+        rows.push({
+          levelId: lvl.id,
+          levelName: lvl.name,
+          player: playerName,
+          vehicle: hasWin ? ls.bestVehicle || 'THUNDER GT' : '--',
+          attempts: ls.attempts || 0,
+          coins: hasWin ? ls.bestCoins || 0 : 0,
+          time: hasWin ? ls.bestTime || 0 : 0,
+          collisions: hasWin ? ls.bestCollisions || 0 : 0,
+          boosters: hasWin ? ls.bestBoosters || 0 : 0,
+          score: bestScore,
+          completed: hasWin
+        });
+      }
+      return { rows: rows, totalScore: totalScore, allCompleted: this.areAllLevelsCompleted() };
     }
 
     getRankForDistance(distanceMeters) {

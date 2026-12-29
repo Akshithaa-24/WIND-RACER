@@ -851,6 +851,51 @@ input:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* Final Scoreboard */
+.modal-card.scoreboard-modal {
+  width: min(960px, 100%);
+}
+
+.scoreboard-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+
+.scoreboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.74rem;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreboard-table th,
+.scoreboard-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.scoreboard-table th {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.scoreboard-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.scoreboard-table tbody tr.pending-row {
+  opacity: 0.6;
+}
+
 .history-section {
   margin-bottom: 16px;
 }

@@ -6,7 +6,7 @@
   WindRacer.CONFIG = {
     GAME_ID: 'G0061',
     GAME_TITLE: 'WIND RACER',
-    STAGE_LABEL: 'Stage 4 · Phase 18',
+    STAGE_LABEL: 'Stage 4 · Phase 19',
 
     // Reference logical baseline (rendering scales dynamically to any viewport)
     LOGICAL_WIDTH: 1280,
@@ -311,7 +311,8 @@
       HOW_TO_PLAY: 'HOW_TO_PLAY',
       PROGRESS: 'PROGRESS',
       PLAYERS: 'PLAYERS',
-      GARAGE: 'GARAGE'
+      GARAGE: 'GARAGE',
+      SCOREBOARD: 'SCOREBOARD'
     }
   };
 })(window);
