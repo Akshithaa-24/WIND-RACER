@@ -225,9 +225,13 @@
       progRankNext: document.getElementById('progRankNext'),
       progRankBar: document.getElementById('progRankBar'),
       progRuns: document.getElementById('progRuns'),
+      progCompleted: document.getElementById('progCompleted'),
+      progAbandoned: document.getElementById('progAbandoned'),
+      progBestScore: document.getElementById('progBestScore'),
       progBestTime: document.getElementById('progBestTime'),
       progTotalTime: document.getElementById('progTotalTime'),
       progDistance: document.getElementById('progDistance'),
+      progHistory: document.getElementById('progHistory'),
       progBadges: document.getElementById('progBadges')
     };
 
@@ -589,9 +593,42 @@
         dom.progRankBar.style.width = rank.percent.toFixed(1) + '%';
       }
       if (dom.progRuns) dom.progRuns.textContent = String(data.runs);
+      if (dom.progCompleted) dom.progCompleted.textContent = String(data.completedRaces || 0);
+      if (dom.progAbandoned) dom.progAbandoned.textContent = String(data.abandonedRaces || 0);
+      if (dom.progBestScore) dom.progBestScore.textContent = String(data.bestScore || 0);
       if (dom.progBestTime) dom.progBestTime.textContent = formatElapsed(data.bestRunTime);
       if (dom.progTotalTime) dom.progTotalTime.textContent = formatElapsed(data.totalFlightTime);
       if (dom.progDistance) dom.progDistance.textContent = formatDistance(data.totalDistance);
+
+      if (dom.progHistory) {
+        while (dom.progHistory.firstChild) {
+          dom.progHistory.removeChild(dom.progHistory.firstChild);
+        }
+        const hist = data.raceHistory || [];
+        if (hist.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'history-empty';
+          empty.textContent = 'No races recorded yet. Launch a race to build your history!';
+          dom.progHistory.appendChild(empty);
+        } else {
+          for (let i = 0; i < hist.length; i += 1) {
+            const h = hist[i];
+            const row = document.createElement('div');
+            row.className = 'history-row';
+
+            const left = document.createElement('span');
+            left.textContent = h.levelName + ' · ' + h.vehicleName + ' · ' + h.score + ' pts';
+
+            const badge = document.createElement('span');
+            badge.className = 'history-status ' + h.status.toLowerCase();
+            badge.textContent = h.status;
+
+            row.appendChild(left);
+            row.appendChild(badge);
+            dom.progHistory.appendChild(row);
+          }
+        }
+      }
 
       if (dom.progBadges && dom.progBadges.querySelectorAll) {
         const chips = dom.progBadges.querySelectorAll('.milestone-chip');
@@ -823,6 +860,18 @@
     }
 
     function launchActivePlayer() {
+      if (state.mode === CFG.STATES.PLAYING || state.mode === CFG.STATES.PAUSED) {
+        profiles.recordRaceOutcome({
+          levelId: state.level ? state.level.id : null,
+          levelName: state.level ? state.level.name : 'RACE',
+          vehicleName: state.vehicle ? state.vehicle.name : 'THUNDER GT',
+          score: state.score,
+          coins: state.coins,
+          time: state.runTime,
+          status: 'ABANDONED'
+        });
+        commitActiveSession();
+      }
       clearResetConfirm();
       pendingDeleteId = null;
       state.cameFromLevels = false;
@@ -968,7 +1017,7 @@
         state.countdownRemaining -= dt;
         if (state.countdownRemaining <= 0) {
           if (state.countdownPurpose !== 'resume') {
-            profiles.recordLaunch();
+            profiles.recordLaunch(state.level ? state.level.id : null);
           }
           setMode(CFG.STATES.PLAYING);
         } else {
@@ -999,6 +1048,17 @@
     }
 
     function resetGame() {
+      if (state.mode === CFG.STATES.PLAYING || state.mode === CFG.STATES.PAUSED) {
+        profiles.recordRaceOutcome({
+          levelId: state.level ? state.level.id : null,
+          levelName: state.level ? state.level.name : 'RACE',
+          vehicleName: state.vehicle ? state.vehicle.name : 'THUNDER GT',
+          score: state.score,
+          coins: state.coins,
+          time: state.runTime,
+          status: 'ABANDONED'
+        });
+      }
       commitActiveSession();
       clearResetConfirm();
       pendingDeleteId = null;
@@ -1023,6 +1083,15 @@
 
     function finishLevel(passed, reason) {
       state.missionPassed = passed;
+      profiles.recordRaceOutcome({
+        levelId: state.level ? state.level.id : null,
+        levelName: state.level ? state.level.name : 'RACE',
+        vehicleName: state.vehicle ? state.vehicle.name : 'THUNDER GT',
+        score: state.score,
+        coins: state.coins,
+        time: state.runTime,
+        status: passed ? 'COMPLETED' : 'FAILED'
+      });
       commitActiveSession();
       if (dom.resultsEyebrow && state.level) {
         dom.resultsEyebrow.textContent = 'LEVEL ' + state.level.number + ' · ' + state.level.name;
@@ -1083,7 +1152,7 @@
         state.countdownRemaining -= dt;
         if (state.countdownRemaining <= 0) {
           if (state.countdownPurpose !== 'resume') {
-            profiles.recordLaunch();
+            profiles.recordLaunch(state.level ? state.level.id : null);
           }
           setMode(CFG.STATES.PLAYING);
         } else {
@@ -1583,7 +1652,7 @@
 
     syncUI();
     loop.start();
-    console.info('[G0061 Wind Racer] Stage 4 Phase 17 Gameplay Control & Navigation initialized cleanly.');
+    console.info('[G0061 Wind Racer] Stage 4 Phase 18 Player Progress & Race History initialized cleanly.');
   }
 
   if (document.readyState === 'loading') {

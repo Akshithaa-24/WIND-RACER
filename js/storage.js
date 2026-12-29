@@ -7,11 +7,16 @@
   function createDefaultProgress() {
     return {
       runs: 0,
+      completedRaces: 0,
+      abandonedRaces: 0,
+      bestScore: 0,
       bestRunTime: 0,
       totalFlightTime: 0,
       totalDistance: 0,
       lastRunTime: 0,
       lastDistance: 0,
+      levelStats: {},
+      raceHistory: [],
       achievements: {
         firstLaunch: false,
         steadyFlight: false,
@@ -25,11 +30,20 @@
     const base = createDefaultProgress();
     if (!raw || typeof raw !== 'object') return base;
     base.runs = Math.max(0, Number(raw.runs) || 0);
+    base.completedRaces = Math.max(0, Number(raw.completedRaces) || 0);
+    base.abandonedRaces = Math.max(0, Number(raw.abandonedRaces) || 0);
+    base.bestScore = Math.max(0, Number(raw.bestScore) || 0);
     base.bestRunTime = Math.max(0, Number(raw.bestRunTime) || 0);
     base.totalFlightTime = Math.max(0, Number(raw.totalFlightTime) || 0);
     base.totalDistance = Math.max(0, Number(raw.totalDistance) || 0);
     base.lastRunTime = Math.max(0, Number(raw.lastRunTime) || 0);
     base.lastDistance = Math.max(0, Number(raw.lastDistance) || 0);
+    if (raw.levelStats && typeof raw.levelStats === 'object') {
+      base.levelStats = Object.assign({}, raw.levelStats);
+    }
+    if (Array.isArray(raw.raceHistory)) {
+      base.raceHistory = raw.raceHistory.slice(0, 15);
+    }
     if (raw.achievements && typeof raw.achievements === 'object') {
       base.achievements.firstLaunch = Boolean(raw.achievements.firstLaunch);
       base.achievements.steadyFlight = Boolean(raw.achievements.steadyFlight);
@@ -326,12 +340,57 @@
       return { ok: true, activePlayer: this.getActivePlayer() };
     }
 
-    recordLaunch() {
+    recordLaunch(levelId) {
       const active = this.getActivePlayer();
       if (!active) return;
       active.lastPlayedAt = Date.now();
       active.progress.runs += 1;
       active.progress.achievements.firstLaunch = true;
+      if (levelId) {
+        const ls = active.progress.levelStats[levelId] || { attempts: 0, completed: 0, bestScore: 0 };
+        ls.attempts += 1;
+        active.progress.levelStats[levelId] = ls;
+      }
+      this._save();
+    }
+
+    recordRaceOutcome(entry) {
+      const active = this.getActivePlayer();
+      if (!active || !entry) return;
+      const prog = active.progress;
+      const score = Math.max(0, Math.floor(Number(entry.score) || 0));
+      const status = entry.status === 'COMPLETED' ? 'COMPLETED' : entry.status === 'FAILED' ? 'FAILED' : 'ABANDONED';
+
+      if (status === 'COMPLETED') {
+        prog.completedRaces += 1;
+      } else if (status === 'ABANDONED') {
+        prog.abandonedRaces += 1;
+      }
+
+      if (score > prog.bestScore) {
+        prog.bestScore = score;
+      }
+
+      if (entry.levelId) {
+        const ls = prog.levelStats[entry.levelId] || { attempts: 0, completed: 0, bestScore: 0 };
+        if (status === 'COMPLETED') ls.completed += 1;
+        if (score > ls.bestScore) ls.bestScore = score;
+        prog.levelStats[entry.levelId] = ls;
+      }
+
+      prog.raceHistory.unshift({
+        levelName: entry.levelName || 'RACE',
+        vehicleName: entry.vehicleName || 'THUNDER GT',
+        score: score,
+        coins: Math.max(0, Math.floor(Number(entry.coins) || 0)),
+        time: Math.max(0, Number(entry.time) || 0),
+        status: status,
+        at: Date.now()
+      });
+      if (prog.raceHistory.length > 12) {
+        prog.raceHistory.length = 12;
+      }
+
       this._save();
     }
 

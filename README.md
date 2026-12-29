@@ -1,6 +1,6 @@
 # G0061 — Wind Racer
 
-**Stage 4: Game Management · Phases 16–17**
+**Stage 4: Game Management · Phases 16–18**
 
 Vanilla HTML5, CSS3, and JavaScript game featuring a light daytime theme, responsive high-DPI HTML5 Canvas with a wide **80% canvas-width scrolling racing road**, smooth **free-steering vehicle physics (`WASD` & Arrow keys)** with curb collision boundaries, **Tailwind / Headwind / Crosswind zones**, a **5-level Selection flow** (all unlocked with Environment, Difficulty, and Mission), a **6-vehicle Garage**, **Start Race Countdown (`3 → 2 → 1 → GO!`)**, fixed-timestep `requestAnimationFrame` game loop, Main Menu, How to Play guide, multi-profile Player Registration (`localStorage`), and per-player progress tracking.
 
@@ -38,6 +38,9 @@ Open `http://localhost:8080` in your browser.
 Open `index.html` directly in any modern browser. (Scripts use the global `window.WindRacer` namespace so it works over both `http://` and `file://`.)
 
 ## Features
+- **Player Progress & Race History (Phase 18)**:
+  - **My Progress Dashboard** tracking Attempts, Completed vs Abandoned races, Personal Best Score, Best Time, Distance, Milestones, and recent **Race History**.
+  - Per-level attempts, completions, and best scores persisted in `localStorage`.
 - **Gameplay Control & Navigation (Phase 17)**:
   - **Pause**, **Resume Countdown (`3 → 2 → 1 → GO!`)**, **Restart Race**, **Fullscreen (`F`)**, and **Exit to Menu** options.
   - Displays keyboard controls on the Pause overlay and freezes all race/power-up timers during Pause and Countdown without increasing player attempts.

@@ -80,7 +80,7 @@
             </svg>
           </div>
 
-          <p class="eyebrow">G0061 · STAGE 4 · PHASE 17</p>
+          <p class="eyebrow">G0061 · STAGE 4 · PHASE 18</p>
           <h1 class="main-title">WIND <span>RACER</span></h1>
           <p class="subtitle">
             Ride the bright alpine tailwinds. Register your pilot profile, track your flights, and soar.
@@ -101,7 +101,7 @@
             </button>
             <button type="button" class="btn-secondary btn-menu" id="btnProgress">
               <span class="btn-icon" aria-hidden="true">★</span>
-              <span>PLAYER PROGRESS</span>
+              <span>MY PROGRESS</span>
             </button>
           </nav>
 
@@ -261,7 +261,7 @@
           <div class="modal-header-row">
             <div>
               <p class="eyebrow" id="progPilotEyebrow">PILOT LOGBOOK</p>
-              <h2 id="progressTitle">PLAYER <span>PROGRESS</span></h2>
+              <h2 id="progressTitle">MY <span>PROGRESS</span></h2>
             </div>
             <button type="button" class="link-pill-btn" id="btnSwitchFromProgress">SWITCH PILOT</button>
           </div>
@@ -278,21 +278,34 @@
 
           <div class="stats-grid">
             <div class="stat-card">
-              <span class="stat-label">TOTAL FLIGHTS</span>
+              <span class="stat-label">ATTEMPTS</span>
               <span class="stat-value" id="progRuns">0</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">COMPLETED</span>
+              <span class="stat-value" id="progCompleted">0</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">ABANDONED</span>
+              <span class="stat-value" id="progAbandoned">0</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">BEST SCORE</span>
+              <span class="stat-value" id="progBestScore">0</span>
             </div>
             <div class="stat-card">
               <span class="stat-label">BEST TIME</span>
               <span class="stat-value" id="progBestTime">00:00.0</span>
             </div>
             <div class="stat-card">
-              <span class="stat-label">TOTAL TIME</span>
-              <span class="stat-value" id="progTotalTime">00:00.0</span>
-            </div>
-            <div class="stat-card">
               <span class="stat-label">DISTANCE</span>
               <span class="stat-value" id="progDistance">0 m</span>
             </div>
+          </div>
+
+          <div class="history-section">
+            <h3 class="section-subtitle">RACE HISTORY</h3>
+            <div class="history-list" id="progHistory"></div>
           </div>
 
           <div class="achievements-section">
